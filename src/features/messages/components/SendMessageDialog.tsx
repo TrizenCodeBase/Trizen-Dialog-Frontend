@@ -38,6 +38,7 @@ import { getTemplate } from '@/features/templates/api/getTemplate';
 import { listTemplates } from '@/features/templates/api/listTemplates';
 import { templateKeys } from '@/features/templates/queryKeys';
 import { usePhoneNumberOptions } from '@/hooks/use-phone-number-options';
+import { useWhatsAppAccounts } from '@/hooks/use-whatsapp-accounts';
 import { useSendTemplateMessage } from '@/features/messages/hooks/useSendTemplateMessage';
 import {
   extractVariableSlots,
@@ -69,6 +70,11 @@ export function SendMessageDialog({ open, onOpenChange }: SendMessageDialogProps
   const useMockData = isDevMockAuthEnabled();
   const sendMutation = useSendTemplateMessage();
   const phonesQuery = usePhoneNumberOptions(true);
+  const { defaultAccountId } = useWhatsAppAccounts();
+  const templateListParams = useMemo(
+    () => ({ ...APPROVED_LIST_PARAMS, whatsAppAccountId: defaultAccountId }),
+    [defaultAccountId],
+  );
 
   const form = useForm<SendMessageFormValues>({
     resolver: zodResolver(sendMessageFormSchema),
@@ -83,12 +89,12 @@ export function SendMessageDialog({ open, onOpenChange }: SendMessageDialogProps
   }, [open, form]);
 
   const templatesQuery = useQuery({
-    queryKey: templateKeys.list(APPROVED_LIST_PARAMS),
+    queryKey: templateKeys.list(templateListParams),
     queryFn: () =>
       useMockData
-        ? Promise.resolve(filterDevMockTemplates(APPROVED_LIST_PARAMS))
-        : listTemplates(APPROVED_LIST_PARAMS),
-    enabled: open,
+        ? Promise.resolve(filterDevMockTemplates(templateListParams))
+        : listTemplates(templateListParams),
+    enabled: open && Boolean(defaultAccountId),
   });
 
   const templateDetailQuery = useQuery({

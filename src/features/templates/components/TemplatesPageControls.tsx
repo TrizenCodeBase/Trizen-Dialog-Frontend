@@ -118,8 +118,8 @@ export function TemplatesPageControls({
             ) : null}
             {hasAccounts ? (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Approval status updates via Meta webhook. Sync imports templates from Meta — it does
-                not change approval status.
+                Approval status refreshes from Meta during Sync and through webhooks. Templates
+                under review refresh automatically.
               </p>
             ) : null}
           </div>

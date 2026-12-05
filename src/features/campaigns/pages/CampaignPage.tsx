@@ -47,6 +47,7 @@ import { listTemplates } from '@/features/templates/api/listTemplates';
 import { templateKeys } from '@/features/templates/queryKeys';
 import type { TemplateSummaryDto } from '@/features/templates/types';
 import { usePhoneNumberOptions } from '@/hooks/use-phone-number-options';
+import { useWhatsAppAccounts } from '@/hooks/use-whatsapp-accounts';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { canSendMessages } from '@/lib/permissions';
 import { RecipientStatusBadge } from '@/features/campaigns/components/CampaignStatusBadge';
@@ -61,6 +62,11 @@ export function CampaignPage() {
   const canSend = canSendMessages(user);
   const queryClient = useQueryClient();
   const phonesQuery = usePhoneNumberOptions(canSend);
+  const { defaultAccountId } = useWhatsAppAccounts();
+  const templateListParams = useMemo(
+    () => ({ ...APPROVED_LIST_PARAMS, whatsAppAccountId: defaultAccountId }),
+    [defaultAccountId],
+  );
 
   const [templateId, setTemplateId] = useState('');
   const [phoneNumberId, setPhoneNumberId] = useState(PHONE_DEFAULT_VALUE);
@@ -74,12 +80,12 @@ export function CampaignPage() {
   const progressRef = useRef<HTMLDivElement>(null);
 
   const templatesQuery = useQuery({
-    queryKey: templateKeys.list(APPROVED_LIST_PARAMS),
+    queryKey: templateKeys.list(templateListParams),
     queryFn: () =>
       useMockData
-        ? Promise.resolve(filterDevMockTemplates(APPROVED_LIST_PARAMS))
-        : listTemplates(APPROVED_LIST_PARAMS),
-    enabled: canSend,
+        ? Promise.resolve(filterDevMockTemplates(templateListParams))
+        : listTemplates(templateListParams),
+    enabled: canSend && Boolean(defaultAccountId),
   });
 
   const templateDetailQuery = useQuery({

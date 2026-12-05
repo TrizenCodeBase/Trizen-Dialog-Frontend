@@ -38,6 +38,7 @@ const TEMPLATE_FILTER_DEFAULTS = {
   category: undefined as TemplateCategory | undefined,
   search: undefined as string | undefined,
 };
+const TEMPLATE_STATUS_POLL_INTERVAL_MS = 30_000;
 
 export function TemplatesPage() {
   const navigate = useNavigate();
@@ -118,12 +119,18 @@ export function TemplatesPage() {
     queryKey: templateKeys.list(queryParams),
     queryFn: () => listTemplates(queryParams),
     enabled: !useMockData && Boolean(activeAccountId),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((template) => template.metaStatus === 'PENDING')
+        ? TEMPLATE_STATUS_POLL_INTERVAL_MS
+        : false,
   });
 
   const detailQuery = useQuery({
     queryKey: templateKeys.detail(selectedId ?? ''),
     queryFn: () => getTemplate({ templateId: selectedId! }),
     enabled: !useMockData && !!selectedId,
+    refetchInterval: (query) =>
+      query.state.data?.metaStatus === 'PENDING' ? TEMPLATE_STATUS_POLL_INTERVAL_MS : false,
   });
 
   const listData = useMockData ? filterDevMockTemplates(queryParams) : templatesQuery.data;
@@ -253,7 +260,7 @@ export function TemplatesPage() {
           title="No templates yet"
           description={
             hasConnectedAccounts
-              ? 'Create a template here, or use Sync all to import existing templates from Meta. Approval status updates via webhook.'
+              ? 'Create a template here, or use Sync all to import templates and refresh their status from Meta.'
               : 'Connect a WhatsApp account, then create or import templates.'
           }
           action={

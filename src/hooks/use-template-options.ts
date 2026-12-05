@@ -7,6 +7,7 @@ import { DEV_MOCK_TEMPLATES } from '@/config/dev-mock-data';
 import { listTemplates } from '@/features/templates/api/listTemplates';
 
 import { templateKeys } from '@/features/templates/queryKeys';
+import { useWhatsAppAccounts } from '@/hooks/use-whatsapp-accounts';
 
 
 
@@ -39,18 +40,29 @@ const APPROVED_MOCK_OPTIONS: TemplateOption[] = DEV_MOCK_TEMPLATES.filter(
 export function useTemplateOptions(enabled = true) {
 
   const useMockData = isDevMockAuthEnabled();
+  const { defaultAccountId } = useWhatsAppAccounts();
+  const params = {
+    page: 1,
+    limit: 100,
+    metaStatus: 'APPROVED' as const,
+    whatsAppAccountId: defaultAccountId,
+  };
 
 
 
   return useQuery<TemplateOption[]>({
 
-    queryKey: templateKeys.list({ page: 1, limit: 100, metaStatus: 'APPROVED' }),
+    queryKey: templateKeys.list(params),
 
     queryFn: async () => {
 
       if (useMockData) return APPROVED_MOCK_OPTIONS;
 
-      const data = await listTemplates({ page: 1, limit: 100, metaStatus: 'APPROVED' });
+      if (!defaultAccountId) {
+        throw new Error('No connected WhatsApp account available for templates');
+      }
+
+      const data = await listTemplates(params);
 
       return data.items.map((template) => ({
 
@@ -62,7 +74,7 @@ export function useTemplateOptions(enabled = true) {
 
     },
 
-    enabled,
+    enabled: enabled && Boolean(defaultAccountId),
 
   });
 
