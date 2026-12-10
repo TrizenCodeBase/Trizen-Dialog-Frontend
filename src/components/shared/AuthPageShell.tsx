@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Phone } from 'lucide-react';
-import { APP_NAME } from '@/constants/branding';
+import { ArrowLeft, CheckCircle2, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import loginBg from '@/assets/login-bg.png';
 
 type AuthPageShellProps = {
   title: string;
@@ -27,92 +25,81 @@ export function AuthPageShell({
   return (
     <div
       className={cn(
-        'auth-shell relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-4 py-10 sm:px-6 sm:py-14 lg:px-12',
+        'auth-shell relative flex min-h-screen w-full items-center justify-center overflow-x-hidden bg-slate-50 px-4 py-8 sm:px-6 sm:py-12 lg:px-12',
         className,
       )}
     >
-      {/* Clean Background Image Layer (NO grid lines / NO boxes) */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src={loginBg}
-          alt=""
-          className="h-full w-full object-cover object-center"
-        />
-        {/* Smooth cinematic dark teal/slate gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/70 to-slate-950/50 backdrop-blur-[1px]" />
-      </div>
-
-      {/* 2-Column Split Layout Container */}
+      <div aria-hidden className="auth-shell-bg pointer-events-none absolute inset-0" />
       <div className="relative z-10 mx-auto w-full max-w-6xl">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* Left Column: Brand, Headline, & Feature Badges */}
-          <div className="space-y-6 text-left lg:col-span-7">
-            {/* Logo */}
+        <Link
+          to="/"
+          className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-slate-700 transition hover:bg-white/70 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to home
+        </Link>
+        <div className="grid grid-cols-1 items-center gap-9 lg:grid-cols-12 lg:gap-16">
+          <div className="space-y-7 text-left lg:col-span-6">
             <Link
               to={brandHref}
-              className="inline-flex items-center gap-3 transition hover:opacity-90"
+              className="inline-flex items-center rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
             >
-              <span className="flex size-11 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/25">
-                {icon ?? <MessageSquare className="size-5" strokeWidth={2.5} />}
-              </span>
-              <span className="font-display text-2xl font-bold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                {APP_NAME}
-              </span>
+              <img
+                src="/trizen-logo.png"
+                alt="Trizen Dialog"
+                className="size-12 object-contain"
+              />
             </Link>
 
-            {/* Pill Tag */}
-            <div>
-              <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
-                One platform for
+            <div className="space-y-5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-primary shadow-sm">
+                <MessageSquare className="size-3.5" />
+                WhatsApp Business messaging
               </span>
+
+              <h1 className="max-w-xl font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
+                WhatsApp messaging,{' '}
+                <span className="text-primary">made simpler.</span>
+              </h1>
+
+              <p className="max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">
+                Manage approved templates, send campaigns, and follow message delivery from one workspace.
+              </p>
             </div>
 
-            {/* Main Hero Headline */}
-            <h1 className="font-display text-3xl font-bold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-4xl lg:text-5xl lg:leading-[1.15]">
-              Call & WhatsApp <br className="hidden sm:inline" />
-              Operations <span className="text-emerald-400">in control.</span>
-            </h1>
-
-            {/* Description */}
-            <p className="max-w-lg text-base leading-relaxed text-slate-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)] sm:text-lg">
-              Manage notifications, handle delivery workflows, and keep every message on track.
-            </p>
-
-            {/* Feature Pills */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2 sm:gap-4">
-              <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 shadow-md backdrop-blur-md">
-                <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
-                  <Phone className="size-4" strokeWidth={2.25} />
+            <div className="grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <MessageSquare className="size-5" strokeWidth={2} />
                 </span>
-                <div className="text-left leading-tight">
-                  <p className="text-sm font-semibold text-white">Calling</p>
-                  <p className="text-xs text-slate-300">Make & receive calls</p>
+                <div className="leading-tight">
+                  <p className="text-sm font-semibold text-slate-900">Template messaging</p>
+                  <p className="mt-1 text-xs text-slate-500">Approved WhatsApp templates</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 shadow-md backdrop-blur-md">
-                <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
-                  <MessageSquare className="size-4" strokeWidth={2.25} />
+              <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <CheckCircle2 className="size-5" strokeWidth={2} />
                 </span>
-                <div className="text-left leading-tight">
-                  <p className="text-sm font-semibold text-white">WhatsApp</p>
-                  <p className="text-xs text-slate-300">Send & receive messages</p>
+                <div className="leading-tight">
+                  <p className="text-sm font-semibold text-slate-900">Delivery tracking</p>
+                  <p className="mt-1 text-xs text-slate-500">Follow message status</p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Floating Form Card */}
-          <div className="flex w-full justify-center lg:col-span-5 lg:justify-end">
-            <div className="w-full max-w-[440px] rounded-3xl border border-white/20 bg-white/95 p-7 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] backdrop-blur-xl sm:p-9 dark:bg-card/95">
-              {/* Card Header */}
-              <div className="mb-6 flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-                  {icon ?? <MessageSquare className="size-4" strokeWidth={2.5} />}
-                </span>
-                <span className="font-display text-lg font-bold tracking-tight text-foreground">
-                  {APP_NAME}
-                </span>
+          <div className="flex w-full justify-center lg:col-span-6 lg:justify-end">
+            <div className="w-full max-w-[460px] rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_24px_70px_-32px_rgba(15,23,42,0.32)] sm:p-9 dark:bg-card">
+              <div className="mb-6 flex items-center">
+                {icon ? (
+                  <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+                    {icon}
+                  </span>
+                ) : (
+                  <img src="/trizen-logo.png" alt="Trizen Dialog" className="size-9 object-contain" />
+                )}
               </div>
 
               <div className="mb-6 space-y-1.5 text-left">
@@ -124,10 +111,8 @@ export function AuthPageShell({
                 </p>
               </div>
 
-              {/* Form Content (Unchanged) */}
               {children}
 
-              {/* Footer */}
               {footer ? (
                 <div className="mt-6 border-t border-border/60 pt-4 text-center">
                   {footer}

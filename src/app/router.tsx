@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import {
   createBrowserRouter,
   createHashRouter,
+  Navigate,
   Outlet,
   RouterProvider,
 } from 'react-router-dom';
@@ -18,8 +19,25 @@ import { shouldUseHashRouter } from '@/lib/router-mode';
 const LandingPage = lazy(() =>
   import('@/features/landing/LandingPage').then((m) => ({ default: m.LandingPage })),
 );
+const WhatsAppSuitePage = lazy(() =>
+  import('@/features/landing/WhatsAppSuitePage').then((m) => ({ default: m.WhatsAppSuitePage })),
+);
+const IntegrationsAndApisPage = lazy(() =>
+  import('@/features/landing/IntegrationsAndApisPage').then((m) => ({
+    default: m.IntegrationsAndApisPage,
+  })),
+);
+const AboutPage = lazy(() =>
+  import('@/features/landing/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('@/features/landing/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
 const LoginPage = lazy(() =>
   import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const SignUpPage = lazy(() =>
+  import('@/features/auth/pages/SignUpPage').then((m) => ({ default: m.SignUpPage })),
 );
 const OverviewPage = lazy(() =>
   import('@/features/dashboard/pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
@@ -177,7 +195,13 @@ function AuthenticatedLayout() {
 const routes = [
   { path: '/', element: withSuspense(<LandingPage />) },
   { path: '/pricing', element: withSuspense(<LandingPage />) },
+  { path: '/whatsapp-messagin', element: <Navigate to="/whatsapp-messaging" replace /> },
+  { path: '/whatsapp-messaging', element: withSuspense(<WhatsAppSuitePage />) },
+  { path: '/developer-integrations', element: withSuspense(<IntegrationsAndApisPage />) },
+  { path: '/about', element: withSuspense(<AboutPage />) },
+  { path: '/contact', element: withSuspense(<ContactPage />) },
   { path: '/login', element: withSuspense(<LoginPage />) },
+  { path: '/signup', element: withSuspense(<SignUpPage />) },
   { path: '/privacy', element: withSuspense(<PrivacyPage />) },
   { path: '/terms', element: withSuspense(<TermsPage />) },
   { path: '/platform/login', element: withSuspense(<PlatformLoginPage />) },

@@ -19,7 +19,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Plus Jakarta Sans"',
+          'Poppins',
           'ui-sans-serif',
           'system-ui',
           '-apple-system',
@@ -28,15 +28,13 @@ export default {
           'sans-serif',
         ],
         display: [
-          'Outfit',
-          '"Plus Jakarta Sans"',
+          'Poppins',
           'ui-sans-serif',
           'system-ui',
           'sans-serif',
         ],
-        // Neutral system stack for chat bubble text — the branded display font
-        // (Plus Jakarta Sans) reads poorly at small sizes in dense message text.
         chat: [
+          'Poppins',
           'ui-sans-serif',
           'system-ui',
           '-apple-system',

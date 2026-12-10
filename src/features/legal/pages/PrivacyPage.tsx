@@ -2,11 +2,15 @@ import { Link } from 'react-router-dom';
 import { APP_NAME } from '@/constants/branding';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { LandingFooter } from '@/features/landing/components/LandingFooter';
+import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
 
 export function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-muted/30 px-4 py-8 sm:px-6 sm:py-12">
-      <Card className="mx-auto w-full max-w-3xl">
+    <div className="landing min-h-screen bg-background">
+      <LandingNavbar />
+      <main className="bg-muted/30 px-4 py-8 sm:px-6 sm:py-12">
+        <Card className="mx-auto w-full max-w-3xl">
         <CardHeader className="space-y-3 px-6 pt-8 sm:px-10 sm:pt-10">
           <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
           <p className="text-sm text-muted-foreground">Last updated: October 22, 2026</p>
@@ -149,7 +153,9 @@ export function PrivacyPage() {
             </Button>
           </div>
         </CardContent>
-      </Card>
-    </main>
+        </Card>
+      </main>
+      <LandingFooter />
+    </div>
   );
 }
