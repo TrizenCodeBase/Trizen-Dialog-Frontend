@@ -21,17 +21,17 @@ export function OverviewPageHeader({
   periodStart,
 }: OverviewPageHeaderProps) {
   return (
-    <Card className="border-border/70 shadow-none">
-      <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <BarChart3 className="size-4" strokeWidth={2.25} />
+    <Card className="overflow-hidden border-border/70 bg-gradient-to-r from-card via-card to-primary/[0.04] shadow-none">
+      <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BarChart3 className="size-5" strokeWidth={2.25} />
           </div>
-          <div className="min-w-0 space-y-0.5">
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
               Performance summary
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {PERIOD_SUMMARY[period]}
               {periodStart
                 ? ` · since ${new Date(periodStart).toLocaleDateString(undefined, {
@@ -43,7 +43,9 @@ export function OverviewPageHeader({
             </p>
           </div>
         </div>
-        <PeriodSelector value={period} onChange={onPeriodChange} />
+        <div className="flex justify-start sm:justify-end">
+          <PeriodSelector value={period} onChange={onPeriodChange} />
+        </div>
       </CardContent>
     </Card>
   );

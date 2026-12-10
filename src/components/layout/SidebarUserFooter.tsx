@@ -3,7 +3,11 @@ import { ChevronRight } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { useAuth } from '@/features/auth/context/AuthProvider';
-import { getUserDisplayName, getUserInitials } from '@/features/auth/types';
+import {
+  getOrganizationDisplayName,
+  getUserDisplayName,
+  getUserInitials,
+} from '@/features/auth/types';
 import { cn } from '@/lib/utils';
 
 export function SidebarUserFooter() {
@@ -13,6 +17,7 @@ export function SidebarUserFooter() {
 
   const displayName = getUserDisplayName(user);
   const initials = getUserInitials(user);
+  const organizationName = getOrganizationDisplayName(user.organizationSlug);
 
   return (
     <SidebarMenu>
@@ -20,10 +25,10 @@ export function SidebarUserFooter() {
         <SidebarMenuButton
           asChild
           tooltip={displayName}
-          className="h-auto rounded-lg border border-sidebar-border/80 bg-background/80 p-2 shadow-none hover:bg-background"
+          className="h-auto rounded-xl border border-sidebar-border/80 bg-background/80 p-2.5 shadow-none hover:bg-background"
         >
-          <Link to="/profile" className="flex w-full items-center gap-2">
-            <Avatar className="size-7 shrink-0 rounded-md">
+          <Link to="/profile" className="flex w-full items-center gap-2.5">
+            <Avatar className="size-8 shrink-0 rounded-lg">
               <AvatarFallback className="rounded-md bg-primary/10 text-[10px] font-semibold text-primary">
                 {initials}
               </AvatarFallback>
@@ -33,7 +38,7 @@ export function SidebarUserFooter() {
                 {displayName}
               </p>
               <p className="truncate text-[11px] leading-tight text-muted-foreground">
-                {user.organizationSlug}
+                {organizationName}
               </p>
             </div>
             <ChevronRight

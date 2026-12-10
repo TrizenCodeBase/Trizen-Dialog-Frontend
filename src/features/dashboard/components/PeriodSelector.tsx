@@ -23,9 +23,10 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
         <button
           key={period}
           type="button"
+          aria-pressed={value === period}
           onClick={() => onChange(period)}
           className={cn(
-            'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors',
+            'min-h-9 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
             value === period
               ? 'bg-background font-semibold text-foreground shadow-sm'
               : 'text-foreground/70 hover:bg-background/60 hover:text-foreground',

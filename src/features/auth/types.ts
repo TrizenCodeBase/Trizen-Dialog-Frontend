@@ -37,6 +37,10 @@ export function getUserDisplayName(user: AuthUser): string {
   return name || user.email;
 }
 
+export function getOrganizationDisplayName(organizationSlug: string): string {
+  return organizationSlug === 'trizen-test' ? 'Trizen Ventures' : organizationSlug;
+}
+
 export function getUserInitials(user: AuthUser): string {
   const first = user.firstName?.trim().charAt(0) ?? user.email?.charAt(0) ?? '?';
   const last = user.lastName?.trim().charAt(0) ?? '';

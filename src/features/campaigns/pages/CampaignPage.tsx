@@ -304,38 +304,37 @@ export function CampaignPage() {
 
   return (
     <ListPageShell>
-      <div className="flex justify-end">
-        <Button asChild variant="outline" size="sm">
-          <Link to="/campaigns/history">
-            <History className="mr-1.5 size-3.5" />
-            History
-          </Link>
-        </Button>
-      </div>
-
-      <Card className="border-border/70 shadow-none">
-        <CardHeader className="flex flex-row items-center gap-2.5 space-y-0 border-b border-border/60 px-4 py-3">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Megaphone className="size-3.5" />
+      <Card className="overflow-hidden rounded-xl border-border/70 shadow-sm shadow-black/[0.02]">
+        <CardHeader className="flex flex-col gap-3 border-b border-border/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Megaphone className="size-[18px]" />
+            </div>
+            <div className="min-w-0">
+              <CardTitle className="font-display text-base font-semibold tracking-tight">
+                New campaign
+              </CardTitle>
+              <CardDescription className="mt-1 text-sm leading-relaxed">
+                Shared variables apply to every number. Each recipient is queued separately.
+              </CardDescription>
+            </div>
           </div>
-          <div>
-            <CardTitle className="font-display text-sm font-semibold tracking-tight">
-              New campaign
-            </CardTitle>
-            <CardDescription className="text-xs leading-snug">
-              Shared variables apply to every number. Each recipient is queued separately.
-            </CardDescription>
-          </div>
+          <Button asChild variant="outline" size="sm" className="w-full shrink-0 sm:w-auto">
+            <Link to="/campaigns/history">
+              <History className="mr-1.5 size-4" />
+              Campaign history
+            </Link>
+          </Button>
         </CardHeader>
-        <CardContent className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)] lg:gap-6">
-          <div className="space-y-3">
+        <CardContent className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)] lg:gap-7 lg:p-6">
+          <div className="space-y-5">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">Template</Label>
+              <Label className="text-sm font-medium text-foreground/85">Template</Label>
               {templatesQuery.isLoading ? (
-                <Skeleton className="h-9" />
+                <Skeleton className="h-11 rounded-lg" />
               ) : (
                 <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger className="h-9">
+                  <SelectTrigger className="h-11 rounded-lg">
                     <SelectValue placeholder="Select approved template" />
                   </SelectTrigger>
                   <SelectContent>
@@ -350,14 +349,14 @@ export function CampaignPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">
+              <Label className="text-sm font-medium text-foreground/85">
                 Sender phone (optional)
               </Label>
               {phonesQuery.isLoading ? (
-                <Skeleton className="h-9" />
+                <Skeleton className="h-11 rounded-lg" />
               ) : (
                 <Select value={phoneNumberId} onValueChange={setPhoneNumberId}>
-                  <SelectTrigger className="h-9">
+                  <SelectTrigger className="h-11 rounded-lg">
                     <SelectValue placeholder="Default phone" />
                   </SelectTrigger>
                   <SelectContent>
@@ -373,8 +372,8 @@ export function CampaignPage() {
             </div>
 
             {templateId ? (
-              <div className="space-y-3 rounded-xl border border-border/70 p-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              <div className="space-y-4 rounded-xl border border-border/70 bg-muted/15 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Shared variables
                 </p>
                 {templateDetailQuery.isLoading ? (
@@ -384,9 +383,9 @@ export function CampaignPage() {
                 ) : (
                   variableSlots.map((slot) => (
                     <div key={slot.key} className="space-y-1.5">
-                      <Label className="text-xs">{slot.label}</Label>
+                      <Label className="text-sm">{slot.label}</Label>
                       <Input
-                        className="h-9"
+                        className="h-10 rounded-lg"
                         value={variables[slot.key] ?? ''}
                         onChange={(event) =>
                           setVariables((prev) => ({ ...prev, [slot.key]: event.target.value }))
@@ -397,9 +396,9 @@ export function CampaignPage() {
                 )}
                 {needsButtonUrlSuffix ? (
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Button link suffix</Label>
+                    <Label className="text-sm">Button link suffix</Label>
                     <Input
-                      className="h-9"
+                      className="h-10 rounded-lg"
                       placeholder="task id"
                       value={buttonUrlSuffix}
                       onChange={(event) => setButtonUrlSuffix(event.target.value)}
@@ -411,11 +410,13 @@ export function CampaignPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <Label className="text-xs font-medium text-muted-foreground">Recipients</Label>
+                <Label className="text-sm font-medium text-foreground/85">Recipients</Label>
                 <span
                   className={cn(
-                    'text-xs tabular-nums',
-                    overLimit ? 'text-destructive' : 'text-muted-foreground',
+                    'rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',
+                    overLimit
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'bg-muted text-muted-foreground',
                   )}
                 >
                   {parsed.phones.length} valid
@@ -423,7 +424,7 @@ export function CampaignPage() {
                 </span>
               </div>
               <Textarea
-                className="min-h-[120px] resize-y font-mono text-sm"
+                className="min-h-[144px] resize-y rounded-lg bg-background font-mono text-sm leading-relaxed"
                 placeholder={'919876543210\n918765432109\n…'}
                 value={recipientsRaw}
                 onChange={(event) => setRecipientsRaw(event.target.value)}
@@ -436,13 +437,13 @@ export function CampaignPage() {
             </div>
 
             {formError ? (
-              <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
                 {formError}
               </p>
             ) : null}
 
             <Button
-              className="h-10 w-full sm:w-auto"
+              className="h-11 w-full rounded-lg px-5 sm:w-auto"
               disabled={isSending || !templateId || parsed.phones.length === 0}
               onClick={() => void handleSend()}
             >
@@ -461,11 +462,11 @@ export function CampaignPage() {
             </Button>
           </div>
 
-          <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-            <div className="space-y-1.5">
+          <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
+            <div className="space-y-2">
               <p className="text-sm font-semibold tracking-tight">Message preview</p>
               {!templateId ? (
-                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
+                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center text-sm leading-relaxed text-muted-foreground">
                   Select a template to preview how the message will look.
                 </div>
               ) : templateDetailQuery.isLoading ? (
@@ -486,17 +487,17 @@ export function CampaignPage() {
                   carouselCards={livePreview.carouselCards}
                 />
               ) : (
-                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
+                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center text-sm leading-relaxed text-muted-foreground">
                   Preview is not available for this template.
                 </div>
               )}
             </div>
 
-            <div ref={progressRef} className="scroll-mt-4 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div ref={progressRef} className="scroll-mt-4 space-y-2">
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                 <p className="text-sm font-semibold tracking-tight">Send progress</p>
                 {results.length > 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-right">
                     {summary.sent} sent · {summary.queued} queued · {summary.failed} failed
                     {isSending ? ` · ${summary.total - summary.pending}/${summary.total}` : ''}
                     {historyId ? (
@@ -511,7 +512,7 @@ export function CampaignPage() {
                 ) : null}
               </div>
               {results.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
+                <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center text-sm leading-relaxed text-muted-foreground">
                   Results appear here as each recipient is queued.
                 </div>
               ) : (

@@ -26,7 +26,6 @@ import {
   Plug,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { APP_NAME } from '@/constants/branding';
 import { SidebarUserFooter } from '@/components/layout/SidebarUserFooter';
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { useUnreadConversationsCount } from '@/features/inbox/hooks/useUnreadConversationsCount';
@@ -114,9 +113,9 @@ function NavLink({
         isActive={isActive}
         tooltip={item.title}
         className={cn(
-          'relative h-8 rounded-lg px-2.5 text-[13px] font-medium transition-colors',
+          'relative h-9 rounded-lg px-3 text-sm font-medium transition-colors',
           isActive
-            ? 'bg-primary/15 font-semibold text-primary shadow-none hover:bg-primary/20 hover:text-primary'
+            ? 'bg-primary/10 font-semibold text-primary shadow-none hover:bg-primary/15 hover:text-primary'
             : 'text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
         )}
       >
@@ -134,7 +133,7 @@ function NavLink({
           ) : null}
           <item.icon
             className={cn(
-              'size-4 shrink-0 stroke-[2px]',
+              'size-[18px] shrink-0 stroke-[2px]',
               isActive ? 'text-primary' : 'text-sidebar-foreground/70',
             )}
           />
@@ -168,7 +167,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar">
-      <SidebarHeader className="border-b border-sidebar-border p-2">
+      <SidebarHeader className="border-b border-sidebar-border p-2.5">
         <div
           className={cn(
             'flex items-center gap-1',
@@ -180,13 +179,13 @@ export function AppSidebar() {
               <SidebarMenuButton
                 size="lg"
                 asChild
-                tooltip={APP_NAME}
+                tooltip="Dialog"
                 className="h-9 rounded-lg px-1.5 hover:bg-transparent active:bg-transparent data-[state=open]:hover:bg-transparent"
               >
                 <Link to="/overview" className="flex items-center gap-2">
-                  <img src="/trizen-logo.png" alt="" className="size-7 shrink-0 object-contain" />
-                  <span className="truncate font-display text-sm font-semibold tracking-tight text-sidebar-foreground">
-                    {APP_NAME}
+                  <img src="/trizen-logo.png" alt="" className="size-8 shrink-0 object-contain" />
+                  <span className="truncate font-display text-[15px] font-semibold tracking-tight text-sidebar-foreground">
+                    Dialog
                   </span>
                 </Link>
               </SidebarMenuButton>
@@ -195,7 +194,7 @@ export function AppSidebar() {
 
           <SidebarTrigger
             className={cn(
-              'size-8 shrink-0 rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+              'size-9 shrink-0 rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground',
               collapsed && 'mx-auto',
             )}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -203,16 +202,16 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 py-3">
+      <SidebarContent className="px-2.5 py-4">
         {visibleSections.map((section, index) => (
           <div key={section.label}>
-            {index > 0 ? <SidebarSeparator className="mb-3 bg-sidebar-border" /> : null}
-            <SidebarGroup className="p-0 pb-3 last:pb-0">
-              <SidebarGroupLabel className="mb-1 h-auto px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/55">
+            {index > 0 ? <SidebarSeparator className="mb-3.5 bg-sidebar-border" /> : null}
+            <SidebarGroup className="p-0 pb-4 last:pb-0">
+              <SidebarGroupLabel className="mb-1.5 h-auto px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/55">
                 {section.label}
               </SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
+                <SidebarMenu className="gap-1">
                   {section.items.map((item) => (
                     <NavLink
                       key={item.url}

@@ -27,10 +27,10 @@ function ActivityRow({ item }: { item: RecentActivityItemDto }) {
     : item.eventKey;
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-background p-2.5 transition-colors hover:bg-muted/40">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-background p-3 transition-colors hover:bg-muted/40 sm:flex-nowrap sm:gap-3.5 sm:p-3.5">
       <div
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-lg',
+          'flex size-9 shrink-0 items-center justify-center rounded-xl',
           isMessage ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
         )}
       >
@@ -41,7 +41,7 @@ function ActivityRow({ item }: { item: RecentActivityItemDto }) {
         )}
       </div>
 
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] space-y-1.5 sm:basis-auto">
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-sm font-semibold text-foreground">{label}</p>
           <Badge variant="outline" className="text-[10px] font-medium uppercase">
@@ -54,7 +54,7 @@ function ActivityRow({ item }: { item: RecentActivityItemDto }) {
         ) : null}
       </div>
 
-      <div className="flex shrink-0 flex-col items-end gap-1.5">
+      <div className="flex w-full shrink-0 flex-row items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end sm:gap-1.5">
         {isMessage ? (
           <MessageStatusPill status={item.status} />
         ) : (
@@ -79,7 +79,7 @@ export function RecentActivityFeed({
     <Card className="border-border/70 shadow-none">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border/60 px-4 py-3">
         <div className="space-y-0.5">
-          <CardTitle className="font-display text-sm font-semibold tracking-tight text-foreground">
+          <CardTitle className="font-display text-base font-semibold tracking-tight text-foreground">
             Recent activity
           </CardTitle>
           <p className="text-xs text-muted-foreground">Latest messages and ingested events</p>
@@ -91,11 +91,11 @@ export function RecentActivityFeed({
           </Link>
         </Button>
       </CardHeader>
-      <CardContent className="p-3 sm:p-4">
+      <CardContent className="p-4 sm:p-5">
         {isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-[4.5rem] rounded-lg" />
+              <Skeleton key={index} className="h-24 rounded-xl" />
             ))}
           </div>
         ) : isError ? (

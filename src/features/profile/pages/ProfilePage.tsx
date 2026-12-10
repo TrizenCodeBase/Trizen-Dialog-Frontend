@@ -3,7 +3,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/context/AuthProvider';
-import { getUserDisplayName, getUserInitials } from '@/features/auth/types';
+import {
+  getOrganizationDisplayName,
+  getUserDisplayName,
+  getUserInitials,
+} from '@/features/auth/types';
 
 const ROLE_HINT: Record<string, string> = {
   ADMIN: 'Full access to setup, keys, and messaging',
@@ -24,7 +28,11 @@ export function ProfilePage() {
   const fields = [
     { icon: Mail, label: 'Email', value: user.email },
     { icon: Shield, label: 'Role', value: user.role, badge: true },
-    { icon: Building2, label: 'Organization', value: user.organizationSlug },
+    {
+      icon: Building2,
+      label: 'Organization',
+      value: getOrganizationDisplayName(user.organizationSlug),
+    },
   ] as const;
 
   return (

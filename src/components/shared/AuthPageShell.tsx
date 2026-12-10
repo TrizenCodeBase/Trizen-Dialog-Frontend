@@ -46,9 +46,12 @@ export function AuthPageShell({
             >
               <img
                 src="/trizen-logo.png"
-                alt="Trizen Dialog"
+                alt=""
                 className="size-12 object-contain"
               />
+              <span className="ml-2 font-display text-base font-semibold tracking-tight text-slate-900">
+                Dialog
+              </span>
             </Link>
 
             <div className="space-y-5">
@@ -98,7 +101,12 @@ export function AuthPageShell({
                     {icon}
                   </span>
                 ) : (
-                  <img src="/trizen-logo.png" alt="Trizen Dialog" className="size-9 object-contain" />
+                  <span className="inline-flex items-center gap-2">
+                    <img src="/trizen-logo.png" alt="" className="size-9 object-contain" />
+                    <span className="font-display text-sm font-semibold tracking-tight text-slate-900">
+                      Dialog
+                    </span>
+                  </span>
                 )}
               </div>
 

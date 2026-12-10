@@ -32,23 +32,23 @@ const toneStyles = {
 
 function StatCard({ title, value, subtitle, icon: Icon, tone = 'default' }: StatCardProps) {
   return (
-    <Card className="border-border/70 shadow-none">
-      <CardContent className="p-3.5 sm:p-4">
+    <Card className="border-border/70 shadow-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
+      <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <p className="font-display text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          <div className="min-w-0 space-y-2">
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            <p className="font-display text-3xl font-semibold tabular-nums tracking-tight text-foreground">
               {value}
             </p>
-            {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
+            {subtitle ? <p className="text-xs leading-relaxed text-muted-foreground">{subtitle}</p> : null}
           </div>
           <div
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-lg',
+              'flex size-10 shrink-0 items-center justify-center rounded-xl',
               toneStyles[tone],
             )}
           >
-            <Icon className="size-4" strokeWidth={2.25} aria-hidden />
+            <Icon className="size-[18px]" strokeWidth={2.25} aria-hidden />
           </div>
         </div>
       </CardContent>
@@ -72,7 +72,7 @@ function MessageStatusBreakdown({ data }: { data: DashboardOverviewDto }) {
 
   return (
     <Card className="border-border/70 shadow-none sm:col-span-2 lg:col-span-4">
-      <CardContent className="space-y-3 p-3.5 sm:p-4">
+      <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-semibold tracking-tight text-foreground">
             Message status breakdown
@@ -81,7 +81,7 @@ function MessageStatusBreakdown({ data }: { data: DashboardOverviewDto }) {
             {data.messages.total.toLocaleString()} total in period
           </p>
         </div>
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+        <div className="flex h-3 overflow-hidden rounded-full bg-muted">
           {segments.map((segment) => (
             <div
               key={segment.label}
@@ -118,7 +118,7 @@ export function OverviewStatsCards({
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-[7.5rem] rounded-xl" />
+          <Skeleton key={index} className="h-32 rounded-xl" />
         ))}
         <Skeleton className="h-28 rounded-xl sm:col-span-2 lg:col-span-4" />
       </div>

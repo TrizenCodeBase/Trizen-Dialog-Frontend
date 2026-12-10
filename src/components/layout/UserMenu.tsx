@@ -11,7 +11,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { LogOut, UserCircle } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthProvider';
-import { getUserDisplayName, getUserInitials } from '@/features/auth/types';
+import {
+  getOrganizationDisplayName,
+  getUserDisplayName,
+  getUserInitials,
+} from '@/features/auth/types';
 
 export function UserMenu() {
   const { user, logout } = useAuth();
@@ -19,6 +23,7 @@ export function UserMenu() {
   if (!user) return null;
 
   const initials = getUserInitials(user);
+  const organizationName = getOrganizationDisplayName(user.organizationSlug);
 
   return (
     <DropdownMenu>
@@ -34,7 +39,7 @@ export function UserMenu() {
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium">{getUserDisplayName(user)}</p>
             <p className="text-xs text-muted-foreground">{user.email}</p>
-            <p className="text-xs text-muted-foreground">{user.organizationSlug}</p>
+            <p className="text-xs text-muted-foreground">{organizationName}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
