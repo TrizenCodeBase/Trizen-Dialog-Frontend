@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
 import { WhatsAppSuiteCapabilities } from '@/features/landing/components/WhatsAppSuiteCapabilities';
 import { LandingFooter } from '@/features/landing/components/LandingFooter';
+import { Seo, SITE_URL } from '@/components/seo/Seo';
 
 const workflow = [
   'Connect your WhatsApp Business account.', 'Prepare and manage approved message templates.',
@@ -23,8 +24,23 @@ export function WhatsAppSuitePage() {
     target.focus({ preventScroll: true });
   }, [hash]);
 
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'Trizen Dialog WhatsApp Messaging',
+    provider: { '@type': 'Organization', name: 'Trizen Dialog', url: SITE_URL },
+    serviceType: 'WhatsApp Business messaging platform',
+    url: `${SITE_URL}/whatsapp-messaging`,
+  };
+
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title="WhatsApp Messaging Platform - Templates, Campaigns & Inbox | Trizen Dialog"
+        description="Manage WhatsApp templates, campaigns, team inbox conversations, message delivery, and customer notifications from one workspace."
+        path="/whatsapp-messaging"
+        structuredData={structuredData}
+      />
       <LandingNavbar />
 
       <main>

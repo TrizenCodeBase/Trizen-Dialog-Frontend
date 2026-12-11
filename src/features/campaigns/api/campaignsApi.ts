@@ -20,8 +20,13 @@ export async function createCampaign(body: {
   phoneNumberId?: string;
   variables?: Record<string, string>;
   recipients: string[];
+  groupIds?: string[];
 }): Promise<Campaign> {
   return post<Campaign, typeof body>('/campaigns', body);
+}
+
+export async function stopCampaign(campaignId: string): Promise<Campaign> {
+  return patch<Campaign, Record<string, never>>(`/campaigns/${campaignId}/stop`, {});
 }
 
 export async function updateCampaignRecipient(

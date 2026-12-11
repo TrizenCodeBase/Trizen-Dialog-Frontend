@@ -6,10 +6,12 @@ export type CampaignRecipientStatus =
   | 'delivered'
   | 'read'
   | 'failed'
-  | 'duplicate';
+  | 'duplicate'
+  | 'cancelled';
 
 export type CampaignRecipient = {
   phone: string;
+  variables?: Record<string, string>;
   status: CampaignRecipientStatus;
   messageId?: string;
   error?: string;
@@ -22,7 +24,7 @@ export type Campaign = {
   language: string;
   phoneNumberId: string | null;
   variables: Record<string, string> | null;
-  status: 'sending' | 'completed';
+  status: 'sending' | 'completed' | 'stopped';
   recipientCount: number;
   queuedCount: number;
   sentCount: number;

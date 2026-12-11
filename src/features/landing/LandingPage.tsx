@@ -2,7 +2,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/context/AuthProvider';
-import { LANDING_FEATURES } from '@/features/landing/constants';
 import {
   LandingDeveloperIntegrations,
   LandingFaq,
@@ -17,6 +16,8 @@ import { LandingFooter } from '@/features/landing/components/LandingFooter';
 import { LandingPricingView } from '@/features/landing/components/LandingPricingView';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
 import { WhatsAppCrowdHero } from '@/components/ui/whatsapp-crowd-hero';
+import { Seo, SITE_URL } from '@/components/seo/Seo';
+import { LANDING_FEATURES, LANDING_FAQS } from '@/features/landing/constants';
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
@@ -25,8 +26,54 @@ export function LandingPage() {
   const getStartedHref = isAuthenticated ? '/overview' : '/signup';
   const getStartedLabel = isAuthenticated ? 'Open workspace' : 'Get Started';
 
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'Trizen Dialog',
+        url: SITE_URL,
+        logo: `${SITE_URL}/trizen-dialog-logo.webp`,
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: '+91-8639648822',
+          contactType: 'sales',
+          email: 'contact@trizenventures.com',
+        },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Trizen Dialog',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        description: 'WhatsApp Business messaging workspace for templates, campaigns, customer conversations, APIs, and delivery tracking.',
+        url: `${SITE_URL}/`,
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: LANDING_FAQS.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: item.answer },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title={isPricing
+          ? 'Trizen Dialog Pricing - WhatsApp Business Messaging Plans'
+          : 'Trizen Dialog - WhatsApp Business Communication Platform'}
+        description={isPricing
+          ? 'Review Trizen Dialog plans and choose WhatsApp messaging, campaigns, templates, inbox, and API tools for your business.'
+          : 'Manage approved WhatsApp templates, campaigns, customer conversations, delivery tracking, APIs, and webhooks in Trizen Dialog.'}
+        path={isPricing ? '/pricing' : '/'}
+        structuredData={isPricing ? undefined : structuredData}
+      />
       <LandingNavbar />
 
       <main>

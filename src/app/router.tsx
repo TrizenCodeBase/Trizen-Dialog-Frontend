@@ -281,6 +281,7 @@ const routes = [
       { path: '/developer/voice', element: withSuspense(<VoiceApiPage />) },
       { path: '/developer/webhooks', element: withSuspense(<VoiceWebhooksPage />) },
       { path: '/campaigns', element: withSuspense(<CampaignPage />) },
+      { path: '/contact-groups', element: <Navigate to="/campaigns" replace /> },
       { path: '/campaigns/history', element: withSuspense(<CampaignHistoryPage />) },
       {
         path: '/campaigns/history/:campaignId',

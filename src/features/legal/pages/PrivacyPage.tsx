@@ -4,10 +4,16 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LandingFooter } from '@/features/landing/components/LandingFooter';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
+import { Seo } from '@/components/seo/Seo';
 
 export function PrivacyPage() {
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title="Privacy Policy - Trizen Dialog"
+        description="Read how Trizen Dialog handles account, WhatsApp, message, delivery, API, and business customer information."
+        path="/privacy"
+      />
       <LandingNavbar />
       <main className="bg-muted/30 px-4 py-8 sm:px-6 sm:py-12">
         <Card className="mx-auto w-full max-w-3xl">

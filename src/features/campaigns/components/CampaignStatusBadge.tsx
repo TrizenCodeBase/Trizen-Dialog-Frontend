@@ -5,20 +5,25 @@ export function CampaignStatusBadge({
   status,
   className,
 }: {
-  status: 'sending' | 'completed' | string;
+  status: 'sending' | 'completed' | 'stopped' | string;
   className?: string;
 }) {
   const completed = status === 'completed';
+  const stopped = status === 'stopped';
   return (
     <Badge
       variant="secondary"
       className={cn(
         'h-5 border-0 px-2 text-[11px] font-medium capitalize shadow-none',
-        completed ? 'bg-emerald-50 text-emerald-800' : 'bg-sky-50 text-sky-800',
+        completed
+          ? 'bg-emerald-50 text-emerald-800'
+          : stopped
+            ? 'bg-amber-50 text-amber-800'
+            : 'bg-sky-50 text-sky-800',
         className,
       )}
     >
-      {completed ? 'Completed' : 'Sending'}
+      {completed ? 'Completed' : stopped ? 'Stopped' : 'Sending'}
     </Badge>
   );
 }
@@ -32,6 +37,7 @@ const RECIPIENT_LABEL: Record<string, string> = {
   read: 'Read',
   failed: 'Failed',
   duplicate: 'Duplicate',
+  cancelled: 'Cancelled',
 };
 
 export function RecipientStatusBadge({
@@ -42,7 +48,7 @@ export function RecipientStatusBadge({
   className?: string;
 }) {
   const delivered = status === 'sent' || status === 'delivered' || status === 'read' || status === 'duplicate';
-  const failed = status === 'failed';
+  const failed = status === 'failed' || status === 'cancelled';
   return (
     <Badge
       variant="secondary"

@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { loginFormSchema, type LoginFormValues } from '@/features/auth/schemas';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { Seo } from '@/components/seo/Seo';
 
 export function LoginPage() {
   const { login, isAuthenticated, isLoading } = useAuth();
@@ -51,7 +52,14 @@ export function LoginPage() {
   });
 
   return (
-    <AuthPageShell
+    <>
+      <Seo
+        title="Sign In - Trizen Dialog"
+        description="Sign in to manage your Trizen Dialog WhatsApp messaging workspace."
+        path="/login"
+        noindex
+      />
+      <AuthPageShell
       title="Welcome back"
       description="Sign in to your Trizen Dialog workspace."
       footer={
@@ -168,6 +176,7 @@ export function LoginPage() {
           </Button>
         </form>
       </Form>
-    </AuthPageShell>
+      </AuthPageShell>
+    </>
   );
 }

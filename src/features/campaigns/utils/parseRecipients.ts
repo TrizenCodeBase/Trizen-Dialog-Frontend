@@ -28,6 +28,7 @@ export function parseRecipientPhones(raw: string): {
 
 export type CampaignRecipientResult = {
   phone: string;
+  variables?: Record<string, string>;
   status:
     | 'pending'
     | 'sending'
@@ -36,7 +37,8 @@ export type CampaignRecipientResult = {
     | 'delivered'
     | 'read'
     | 'failed'
-    | 'duplicate';
+    | 'duplicate'
+    | 'cancelled';
   messageId?: string;
   error?: string;
 };

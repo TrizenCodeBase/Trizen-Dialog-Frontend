@@ -29,6 +29,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { SidebarUserFooter } from '@/components/layout/SidebarUserFooter';
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { useUnreadConversationsCount } from '@/features/inbox/hooks/useUnreadConversationsCount';
+import { isFeatureEnabled } from '@/config/features';
 import { canViewAdminNav } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 
@@ -38,6 +39,7 @@ type NavItem = {
   icon: typeof BarChart3;
   matchPrefix?: boolean;
   adminOnly?: boolean;
+  requiresCallingLive?: boolean;
 };
 
 type NavSection = {
@@ -48,26 +50,17 @@ type NavSection = {
 
 const navSections: NavSection[] = [
   {
-    label: 'Platform',
+    label: 'Workspace',
     items: [
       { title: 'Overview', url: '/overview', icon: BarChart3 },
-      { title: 'Inbox', url: '/inbox', icon: Inbox, matchPrefix: true },
-      { title: 'Messages', url: '/messages', icon: MessagesSquare },
-      { title: 'Calls', url: '/calls', icon: PhoneCall, matchPrefix: true },
-      { title: 'Campaigns', url: '/campaigns', icon: Megaphone, matchPrefix: true },
-      { title: 'Integrations', url: '/integrations', icon: Plug },
-    ],
-  },
-  {
-    label: 'Voice',
-    items: [
-      { title: 'Virtual Numbers', url: '/virtual-numbers', icon: Phone, matchPrefix: true },
-      { title: 'Get a Number', url: '/virtual-numbers/get', icon: PhoneCall },
     ],
   },
   {
     label: 'WhatsApp',
     items: [
+      { title: 'Inbox', url: '/inbox', icon: Inbox, matchPrefix: true },
+      { title: 'Messages', url: '/messages', icon: MessagesSquare },
+      { title: 'Campaigns', url: '/campaigns', icon: Megaphone, matchPrefix: true },
       { title: 'Templates', url: '/templates', icon: FileText, matchPrefix: true },
       { title: 'Setup', url: '/whatsapp', icon: Phone, adminOnly: true },
     ],
@@ -76,8 +69,39 @@ const navSections: NavSection[] = [
     label: 'Developer',
     items: [
       { title: 'API Keys', url: '/api-keys', icon: Key, adminOnly: true },
-      { title: 'Voice API', url: '/developer/voice', icon: PhoneCall },
+      { title: 'Integrations', url: '/integrations', icon: Plug },
       { title: 'Webhooks', url: '/developer/webhooks', icon: Plug },
+    ],
+  },
+  {
+    label: 'Calling',
+    items: [
+      {
+        title: 'Calls',
+        url: '/calls',
+        icon: PhoneCall,
+        matchPrefix: true,
+        requiresCallingLive: true,
+      },
+      {
+        title: 'Virtual Numbers',
+        url: '/virtual-numbers',
+        icon: Phone,
+        matchPrefix: true,
+        requiresCallingLive: true,
+      },
+      {
+        title: 'Get a Number',
+        url: '/virtual-numbers/get',
+        icon: PhoneCall,
+        requiresCallingLive: true,
+      },
+      {
+        title: 'Voice API',
+        url: '/developer/voice',
+        icon: PhoneCall,
+        requiresCallingLive: true,
+      },
     ],
   },
 ];
@@ -105,45 +129,62 @@ function NavLink({
   badgeCount?: number;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const isComingSoon = item.requiresCallingLive && !isFeatureEnabled('callingLive');
+  const content = (
+    <>
+      {isActive ? (
+        <span
+          className="absolute inset-y-1.5 left-0.5 w-[3px] rounded-full bg-primary"
+          aria-hidden
+        />
+      ) : null}
+      <item.icon
+        className={cn(
+          'size-[18px] shrink-0 stroke-[2px]',
+          isActive ? 'text-primary' : 'text-sidebar-foreground/70',
+        )}
+      />
+      <span className="min-w-0 truncate">{item.title}</span>
+      {isComingSoon ? (
+        <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium leading-none text-muted-foreground group-data-[collapsible=icon]:hidden">
+          Soon
+        </span>
+      ) : null}
+      {badgeCount && !isComingSoon ? (
+        <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          {badgeCount > 99 ? '99+' : badgeCount}
+        </span>
+      ) : null}
+    </>
+  );
 
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
         isActive={isActive}
-        tooltip={item.title}
+        title={isComingSoon ? `${item.title} — Coming soon` : undefined}
+        tooltip={isComingSoon ? undefined : item.title}
         className={cn(
           'relative h-9 rounded-lg px-3 text-sm font-medium transition-colors',
+          isComingSoon && 'cursor-not-allowed text-sidebar-foreground/55',
           isActive
             ? 'bg-primary/10 font-semibold text-primary shadow-none hover:bg-primary/15 hover:text-primary'
             : 'text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
         )}
       >
-        <Link
-          to={item.url}
-          onClick={() => {
-            if (isMobile) setOpenMobile(false);
-          }}
-        >
-          {isActive ? (
-            <span
-              className="absolute inset-y-1.5 left-0.5 w-[3px] rounded-full bg-primary"
-              aria-hidden
-            />
-          ) : null}
-          <item.icon
-            className={cn(
-              'size-[18px] shrink-0 stroke-[2px]',
-              isActive ? 'text-primary' : 'text-sidebar-foreground/70',
-            )}
-          />
-          <span>{item.title}</span>
-          {badgeCount ? (
-            <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-              {badgeCount > 99 ? '99+' : badgeCount}
-            </span>
-          ) : null}
-        </Link>
+        {isComingSoon ? (
+          <span aria-disabled="true">{content}</span>
+        ) : (
+          <Link
+            to={item.url}
+            onClick={() => {
+              if (isMobile) setOpenMobile(false);
+            }}
+          >
+            {content}
+          </Link>
+        )}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );

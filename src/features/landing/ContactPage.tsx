@@ -2,6 +2,7 @@ import { ArrowUpRight, Mail, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LandingFooter } from '@/features/landing/components/LandingFooter';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
+import { Seo } from '@/components/seo/Seo';
 
 const contactOptions = [
   {
@@ -23,6 +24,11 @@ const contactOptions = [
 export function ContactPage() {
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title="Contact Trizen Dialog - WhatsApp Messaging Sales & Support"
+        description="Contact the Trizen Dialog team by email or phone for WhatsApp messaging workflows, integrations, pricing, and platform questions."
+        path="/contact"
+      />
       <LandingNavbar />
       <main>
         <section className="border-b border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 py-16 sm:py-24">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LandingFooter } from '@/features/landing/components/LandingFooter';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
+import { Seo } from '@/components/seo/Seo';
 
 const commitments = [
   {
@@ -22,6 +23,11 @@ const commitments = [
 export function AboutPage() {
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title="About Trizen Dialog - WhatsApp Business Messaging Workspace"
+        description="Learn how Trizen Dialog brings WhatsApp templates, campaigns, conversations, delivery tracking, APIs, and webhooks into one workspace."
+        path="/about"
+      />
       <LandingNavbar />
       <main>
         <section className="border-b border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 py-16 sm:py-24">

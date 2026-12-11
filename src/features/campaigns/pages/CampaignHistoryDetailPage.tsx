@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Square } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,13 +11,14 @@ import {
   CampaignStatusBadge,
   RecipientStatusBadge,
 } from '@/features/campaigns/components/CampaignStatusBadge';
-import { getCampaign } from '@/features/campaigns/api/campaignsApi';
+import { getCampaign, stopCampaign } from '@/features/campaigns/api/campaignsApi';
 import { formatCampaignTime } from '@/features/campaigns/formatCampaign';
 import { campaignKeys } from '@/features/campaigns/queryKeys';
 import { formatDisplayPhone } from '@/features/inbox/formatPhone';
 
 export function CampaignHistoryDetailPage() {
   const { campaignId = '' } = useParams();
+  const queryClient = useQueryClient();
   const detailQuery = useQuery({
     queryKey: campaignKeys.detail(campaignId),
     queryFn: () => getCampaign(campaignId),
@@ -65,9 +66,24 @@ export function CampaignHistoryDetailPage() {
             History
           </Link>
         </Button>
-        <Button asChild size="sm">
-          <Link to="/campaigns">New campaign</Link>
-        </Button>
+        <div className="flex gap-2">
+          {campaignId && (detailQuery.data?.status === 'sending') ? (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={async () => {
+                await stopCampaign(campaignId);
+                await queryClient.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) });
+              }}
+            >
+              <Square className="mr-1.5 size-3.5 fill-current" />
+              Stop campaign
+            </Button>
+          ) : null}
+          <Button asChild size="sm">
+            <Link to="/campaigns">New campaign</Link>
+          </Button>
+        </div>
       </div>
 
       <Card className="border-border/70 shadow-none">

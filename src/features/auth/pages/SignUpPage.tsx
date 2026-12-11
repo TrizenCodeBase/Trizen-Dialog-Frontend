@@ -3,6 +3,7 @@ import { ArrowRight, Building2, KeyRound, Mail, UserRound } from 'lucide-react';
 import { AuthPageShell } from '@/components/shared/AuthPageShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Seo } from '@/components/seo/Seo';
 
 const signUpFields = [
   { id: 'full-name', label: 'Full name', placeholder: 'Your name', type: 'text', icon: UserRound, autoComplete: 'name' },
@@ -12,7 +13,14 @@ const signUpFields = [
 
 export function SignUpPage() {
   return (
-    <AuthPageShell
+    <>
+      <Seo
+        title="Create a Trizen Dialog Account"
+        description="Create a workspace to manage WhatsApp templates, campaigns, conversations, delivery tracking, and integrations."
+        path="/signup"
+        noindex
+      />
+      <AuthPageShell
       title="Create your account"
       description="Get your team ready to manage WhatsApp messaging in one workspace."
       footer={
@@ -75,6 +83,7 @@ export function SignUpPage() {
           </a>
         </Button>
       </div>
-    </AuthPageShell>
+      </AuthPageShell>
+    </>
   );
 }

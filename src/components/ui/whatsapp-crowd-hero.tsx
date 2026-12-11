@@ -3,8 +3,7 @@ import { animate, stagger } from "motion";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const ASSET = (id: string) =>
-  `https://wbarljqnwyapytycfglm.supabase.co/storage/v1/object/public/canvas_assets/c5b084d7-d978-4942-8775-19c92226e9c1/${id}.svg`;
+const ASSET = (id: string) => `/crowd-people/${id}.svg`;
 
 const PEEPS = [
   "381d6479-f5b5-49ca-82f3-474c87c62996",

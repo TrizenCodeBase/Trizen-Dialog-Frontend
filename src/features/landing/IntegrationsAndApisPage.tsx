@@ -11,6 +11,7 @@ import {
 } from '@/features/integrations/constants';
 import { LandingFooter } from '@/features/landing/components/LandingFooter';
 import { LandingNavbar } from '@/features/landing/components/LandingNavbar';
+import { Seo, SITE_URL } from '@/components/seo/Seo';
 
 const setupSteps = [
   'Connect a WhatsApp Business account.',
@@ -30,8 +31,23 @@ export function IntegrationsAndApisPage() {
     target.focus({ preventScroll: true });
   }, [hash]);
 
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: 'Trizen Dialog WhatsApp API and Webhook Integration',
+    description: 'Integrate approved WhatsApp template messaging and delivery webhooks with the Trizen Dialog API.',
+    url: `${SITE_URL}/developer-integrations`,
+    publisher: { '@type': 'Organization', name: 'Trizen Dialog', url: SITE_URL },
+  };
+
   return (
     <div className="landing min-h-screen bg-background">
+      <Seo
+        title="WhatsApp API & Webhooks - Developer Integrations | Trizen Dialog"
+        description="Send approved WhatsApp template messages and receive delivery, read, and status events with Trizen Dialog APIs and webhooks."
+        path="/developer-integrations"
+        structuredData={structuredData}
+      />
       <LandingNavbar />
 
       <main>

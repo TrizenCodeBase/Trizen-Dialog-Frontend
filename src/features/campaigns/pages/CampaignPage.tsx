@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, History, Megaphone, Send } from 'lucide-react';
+import { Check, Download, History, Loader2, Megaphone, Pencil, Send, Square, Trash2, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,7 +33,7 @@ import {
 } from '@/features/campaigns/utils/campaignPreview';
 import { sendTemplateMessage } from '@/features/messages/api/messagesApi';
 import { messageKeys } from '@/features/messages/queryKeys';
-import { createCampaign, getCampaign, updateCampaignRecipient } from '@/features/campaigns/api/campaignsApi';
+import { createCampaign, getCampaign, stopCampaign, updateCampaignRecipient } from '@/features/campaigns/api/campaignsApi';
 import { campaignKeys } from '@/features/campaigns/queryKeys';
 import {
   extractVariableSlots,
@@ -52,6 +52,16 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { canSendMessages } from '@/lib/permissions';
 import { RecipientStatusBadge } from '@/features/campaigns/components/CampaignStatusBadge';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  createContactGroup,
+  deleteContactGroup,
+  downloadContactGroup,
+  listContactGroups,
+  previewContactGroup,
+  updateContactGroup,
+} from '@/features/contact-groups/api/contactGroupsApi';
+import type { ContactGroupPreview } from '@/features/contact-groups/types';
 
 const APPROVED_LIST_PARAMS = { page: 1, limit: 100, metaStatus: 'APPROVED' as const };
 const MAX_RECIPIENTS = 200;
@@ -61,6 +71,7 @@ export function CampaignPage() {
   const { user } = useAuth();
   const canSend = canSendMessages(user);
   const queryClient = useQueryClient();
+  const csvFileRef = useRef<HTMLInputElement>(null);
   const phonesQuery = usePhoneNumberOptions(canSend);
   const { defaultAccountId } = useWhatsAppAccounts();
   const templateListParams = useMemo(
@@ -77,7 +88,17 @@ export function CampaignPage() {
   const [isSending, setIsSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [recipientsMode, setRecipientsMode] = useState<'groups' | 'numbers'>('groups');
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const [csvName, setCsvName] = useState('');
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvPreview, setCsvPreview] = useState<ContactGroupPreview | null>(null);
+  const [csvSavedGroupId, setCsvSavedGroupId] = useState<string | null>(null);
+  const [csvError, setCsvError] = useState<string | null>(null);
+  const [groupError, setGroupError] = useState<string | null>(null);
+  const [isSavingCsv, setIsSavingCsv] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
+  const stopRequestedRef = useRef(false);
 
   const templatesQuery = useQuery({
     queryKey: templateKeys.list(templateListParams),
@@ -130,8 +151,23 @@ export function CampaignPage() {
     setButtonUrlSuffix('');
   }
 
+  const groupsQuery = useQuery({
+    queryKey: ['contact-groups', 'campaign-select'],
+    queryFn: () => listContactGroups({ page: 1, limit: 50 }),
+    enabled: canSend,
+  });
+
   const parsed = useMemo(() => parseRecipientPhones(recipientsRaw), [recipientsRaw]);
   const overLimit = parsed.phones.length > MAX_RECIPIENTS;
+  const hasCsvRecipients = Boolean(
+    recipientsMode === 'groups' &&
+      csvFile &&
+      csvPreview?.validCount &&
+      (!csvSavedGroupId || selectedGroupIds.includes(csvSavedGroupId)),
+  );
+  const activeGroupIds = recipientsMode === 'groups' ? selectedGroupIds : [];
+  const activePhones = recipientsMode === 'numbers' ? parsed.phones : [];
+  const activeInvalidPhones = recipientsMode === 'numbers' ? parsed.invalid : [];
 
   const summary = useMemo(() => {
     const queued = results.filter((r) => r.status === 'queued').length;
@@ -160,22 +196,134 @@ export function CampaignPage() {
     buttonUrlSuffix,
   ]);
 
+  async function handleCsvPreview(file: File | null) {
+    if (csvSavedGroupId) {
+      setSelectedGroupIds((current) => current.filter((id) => id !== csvSavedGroupId));
+    }
+    setCsvFile(file);
+    setCsvPreview(null);
+    setCsvSavedGroupId(null);
+    setCsvError(null);
+    if (!file) return;
+    try {
+      setCsvPreview(await previewContactGroup(file));
+    } catch (reason) {
+      setCsvError(getApiErrorMessage(reason, 'CSV preview failed'));
+    }
+  }
+
+  async function saveCampaignCsv(): Promise<string | null> {
+    if (!csvFile) return null;
+    if (csvSavedGroupId) return csvSavedGroupId;
+    if (!csvPreview || csvPreview.validCount === 0) {
+      setCsvError('Fix or replace the CSV before saving.');
+      return null;
+    }
+    setIsSavingCsv(true);
+    setCsvError(null);
+    try {
+      const defaultGroupName = csvFile.name.replace(/\.[^.]+$/, '').trim() || 'Campaign recipients';
+      const result = await createContactGroup(csvName.trim() || defaultGroupName, csvFile);
+      setCsvSavedGroupId(result.group.id);
+      setSelectedGroupIds((current) => [...new Set([...current, result.group.id])]);
+      void queryClient.invalidateQueries({ queryKey: ['contact-groups'] });
+      return result.group.id;
+    } catch (reason) {
+      setCsvError(getApiErrorMessage(reason, 'CSV upload failed'));
+      return null;
+    } finally {
+      setIsSavingCsv(false);
+    }
+  }
+
+  async function handleRenameGroup(groupId: string, currentName: string) {
+    const name = window.prompt('Group name', currentName)?.trim();
+    if (!name || name === currentName) return;
+    setGroupError(null);
+    try {
+      await updateContactGroup(groupId, name);
+      await queryClient.invalidateQueries({ queryKey: ['contact-groups'] });
+    } catch (reason) {
+      setGroupError(getApiErrorMessage(reason, 'Rename failed'));
+    }
+  }
+
+  async function handleDeleteGroup(groupId: string, name: string) {
+    if (!window.confirm(`Delete contact group "${name}"? Historical campaign recipients will be preserved.`)) {
+      return;
+    }
+    setGroupError(null);
+    try {
+      await deleteContactGroup(groupId);
+      setSelectedGroupIds((current) => current.filter((id) => id !== groupId));
+      if (csvSavedGroupId === groupId) {
+        setCsvSavedGroupId(null);
+        setCsvFile(null);
+        setCsvPreview(null);
+        setCsvName('');
+        if (csvFileRef.current) csvFileRef.current.value = '';
+      }
+      await queryClient.invalidateQueries({ queryKey: ['contact-groups'] });
+    } catch (reason) {
+      setGroupError(getApiErrorMessage(reason, 'Delete failed'));
+    }
+  }
+
+  async function handleDownloadGroup(groupId: string, filename: string) {
+    setGroupError(null);
+    try {
+      await downloadContactGroup(groupId, filename);
+    } catch (reason) {
+      setGroupError(getApiErrorMessage(reason, 'Download failed'));
+    }
+  }
+
+  async function handleStopCampaign() {
+    stopRequestedRef.current = true;
+    setIsSending(false);
+    setResults((current) => current.map((recipient) =>
+      recipient.status === 'pending' || recipient.status === 'sending'
+        ? { ...recipient, status: 'cancelled', error: 'Stopped by admin' }
+        : recipient,
+    ));
+    if (historyId) {
+      try {
+        const stopped = await stopCampaign(historyId);
+        if (stopped.recipients?.length) {
+          setResults(stopped.recipients.map((recipient) => ({
+            phone: recipient.phone,
+            variables: recipient.variables,
+            status: recipient.status,
+            messageId: recipient.messageId,
+            error: recipient.error,
+          })));
+        }
+      } catch (reason) {
+        setFormError(getApiErrorMessage(reason, 'Could not stop the campaign'));
+      }
+    }
+  }
+
   async function handleSend() {
     setFormError(null);
     if (!selectedTemplate) {
       setFormError('Select an approved template.');
       return;
     }
-    if (parsed.phones.length === 0) {
-      setFormError('Add at least one valid recipient phone number.');
+    if (activePhones.length === 0 && activeGroupIds.length === 0 && !hasCsvRecipients) {
+      setFormError(
+        recipientsMode === 'groups'
+          ? 'Select a saved group or upload a valid CSV recipient list.'
+          : 'Enter at least one valid phone number.',
+      );
       return;
     }
-    if (overLimit) {
+    if (recipientsMode === 'numbers' && overLimit) {
       setFormError(`Limit is ${MAX_RECIPIENTS} recipients per campaign.`);
       return;
     }
-    if (parsed.invalid.length > 0) {
-      setFormError(`Fix invalid numbers: ${parsed.invalid.slice(0, 3).join(', ')}`);
+    if (activeInvalidPhones.length > 0) {
+      setFormError(`Fix invalid numbers: ${activeInvalidPhones.slice(0, 3).join(', ')}`);
       return;
     }
 
@@ -195,21 +343,31 @@ export function CampaignPage() {
     }
     if (suffix) filledVariables.taskId = suffix;
 
+    let directCsvGroupId: string | null = null;
+    if (recipientsMode === 'groups' && csvFile && !csvSavedGroupId) {
+      directCsvGroupId = await saveCampaignCsv();
+      if (!directCsvGroupId) return;
+    }
+
     if (useMockData) {
       setFormError('Connect the backend to send campaigns.');
       return;
     }
 
-    const initial: CampaignRecipientResult[] = parsed.phones.map((phone) => ({
+    const initial: CampaignRecipientResult[] = activePhones.map((phone) => ({
       phone,
       status: 'pending',
     }));
     setResults(initial);
     setIsSending(true);
+    stopRequestedRef.current = false;
     setHistoryId(null);
     progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     const senderPhoneId = parsePhoneNumberId(phoneNumberId);
+    const campaignGroupIds = [
+      ...new Set([...activeGroupIds, ...(directCsvGroupId ? [directCsvGroupId] : [])]),
+    ];
     let campaignId: string | null = null;
     try {
       const created = await createCampaign({
@@ -218,60 +376,123 @@ export function CampaignPage() {
         language: selectedTemplate.language,
         phoneNumberId: senderPhoneId,
         variables: Object.keys(filledVariables).length > 0 ? filledVariables : undefined,
-        recipients: parsed.phones,
+        recipients: activePhones,
+        groupIds: campaignGroupIds,
       });
       campaignId = created.id;
       setHistoryId(created.id);
-    } catch {
-      // Live send still proceeds; history is best-effort.
+      if (created.recipients?.length) {
+        initial.splice(0, initial.length, ...created.recipients.map((recipient) => ({
+          phone: recipient.phone,
+          variables: recipient.variables,
+          status: recipient.status,
+          messageId: recipient.messageId,
+          error: recipient.error,
+        })));
+        setResults([...initial]);
+      }
+    } catch (reason) {
+      if (campaignGroupIds.length > 0) {
+        setIsSending(false);
+        setResults([]);
+        setFormError(
+          getApiErrorMessage(reason, 'Could not load recipients from the selected group. Please try again.'),
+        );
+        return;
+      }
     }
 
     const next = [...initial];
-    for (let i = 0; i < next.length; i += 1) {
-      next[i] = { ...next[i], status: 'sending' };
+    const BATCH_SIZE = 5;
+
+    for (let batchStart = 0; batchStart < next.length; batchStart += BATCH_SIZE) {
+      if (stopRequestedRef.current) {
+        for (let index = batchStart; index < next.length; index += 1) {
+          if (next[index].status === 'pending' || next[index].status === 'sending') {
+            next[index] = { ...next[index], status: 'cancelled', error: 'Stopped by admin' };
+          }
+        }
+        setResults([...next]);
+        setIsSending(false);
+        break;
+      }
+      const batch = next.slice(batchStart, batchStart + BATCH_SIZE);
+
+      batch.forEach((recipient) => {
+        const index = next.findIndex((item) => item.phone === recipient.phone);
+        if (index >= 0) {
+          next[index] = { ...next[index], status: 'sending' };
+          if (campaignId) {
+            void updateCampaignRecipient(campaignId, next[index]).catch(() => undefined);
+          }
+        }
+      });
       setResults([...next]);
-      if (campaignId) {
-        void updateCampaignRecipient(campaignId, next[i]).catch(() => undefined);
-      }
-      try {
-        const result = await sendTemplateMessage({
-          template: selectedTemplate.metaTemplateName,
-          language: selectedTemplate.language,
-          to: next[i].phone,
-          variables: Object.keys(filledVariables).length > 0 ? filledVariables : undefined,
-          idempotencyKey: `campaign-${crypto.randomUUID()}`,
-          phoneNumberId: senderPhoneId,
-        });
-        const sendStatus: CampaignRecipientResult['status'] = result.duplicate
-          ? 'duplicate'
-          : result.status === 'FAILED'
-            ? 'failed'
-            : result.status === 'SENT'
-              ? 'sent'
-              : result.status === 'DELIVERED'
-                ? 'delivered'
-                : result.status === 'READ'
-                  ? 'read'
-                  : 'queued';
-        next[i] = {
-          ...next[i],
-          status: sendStatus,
-          messageId: result.messageId,
-        };
-      } catch (error) {
-        next[i] = {
-          ...next[i],
-          status: 'failed',
-          error: getApiErrorMessage(error, 'Send failed'),
-        };
-      }
-      setResults([...next]);
-      if (campaignId) {
-        void updateCampaignRecipient(campaignId, next[i]).catch(() => undefined);
-      }
+
+      await Promise.all(batch.map(async (recipient) => {
+        if (stopRequestedRef.current) {
+          const stoppedIndex = next.findIndex((item) => item.phone === recipient.phone);
+          if (stoppedIndex >= 0) {
+            next[stoppedIndex] = { ...next[stoppedIndex], status: 'cancelled', error: 'Stopped by admin' };
+          }
+          setResults([...next]);
+          return;
+        }
+        const index = next.findIndex((item) => item.phone === recipient.phone);
+        if (index < 0) return;
+
+        try {
+          const recipientVariables = {
+            ...filledVariables,
+            ...next[index].variables,
+          };
+          const result = await sendTemplateMessage({
+            template: selectedTemplate.metaTemplateName,
+            language: selectedTemplate.language,
+            to: next[index].phone,
+            variables: Object.keys(recipientVariables).length > 0 ? recipientVariables : undefined,
+            idempotencyKey: `campaign-${crypto.randomUUID()}`,
+            phoneNumberId: senderPhoneId,
+          });
+          const sendStatus: CampaignRecipientResult['status'] = result.duplicate
+            ? 'duplicate'
+            : result.status === 'FAILED'
+              ? 'failed'
+              : result.status === 'SENT'
+                ? 'sent'
+                : result.status === 'DELIVERED'
+                  ? 'delivered'
+                  : result.status === 'READ'
+                    ? 'read'
+                    : 'queued';
+          next[index] = {
+            ...next[index],
+            status: sendStatus,
+            messageId: result.messageId,
+          };
+        } catch (error) {
+          next[index] = {
+            ...next[index],
+            status: 'failed',
+            error: getApiErrorMessage(error, 'Send failed'),
+          };
+        }
+
+        setResults([...next]);
+        if (campaignId) {
+          void updateCampaignRecipient(campaignId, next[index]).catch(() => undefined);
+        }
+      }));
     }
 
     setIsSending(false);
+    if (stopRequestedRef.current && campaignId) {
+      try {
+        await stopCampaign(campaignId);
+      } catch {
+        // The backend stop already handled the campaign; keep local UI consistent.
+      }
+    }
     if (campaignId) {
       try {
         const latest = await getCampaign(campaignId);
@@ -279,6 +500,7 @@ export function CampaignPage() {
           setResults(
             latest.recipients.map((row) => ({
               phone: row.phone,
+              variables: row.variables,
               status: row.status,
               messageId: row.messageId,
               error: row.error,
@@ -315,7 +537,7 @@ export function CampaignPage() {
                 New campaign
               </CardTitle>
               <CardDescription className="mt-1 text-sm leading-relaxed">
-                Shared variables apply to every number. Each recipient is queued separately.
+                Choose an approved template, then select who should receive your message.
               </CardDescription>
             </div>
           </div>
@@ -408,33 +630,259 @@ export function CampaignPage() {
               </div>
             ) : null}
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label className="text-sm font-medium text-foreground/85">Recipients</Label>
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',
-                    overLimit
-                      ? 'bg-destructive/10 text-destructive'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  {parsed.phones.length} valid
-                  {parsed.invalid.length > 0 ? ` · ${parsed.invalid.length} invalid` : ''}
-                </span>
+            <section className="space-y-4 rounded-xl border border-border/70 p-4">
+              <div>
+                <h3 className="text-sm font-medium text-foreground/85">Choose how to add recipients</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Pick one method. You can switch any time before sending.
+                </p>
               </div>
-              <Textarea
-                className="min-h-[144px] resize-y rounded-lg bg-background font-mono text-sm leading-relaxed"
-                placeholder={'919876543210\n918765432109\n…'}
-                value={recipientsRaw}
-                onChange={(event) => setRecipientsRaw(event.target.value)}
-                disabled={isSending}
-              />
-              <p className="text-xs text-muted-foreground">
-                One number per line, or comma-separated. Digits with country code. Max{' '}
-                {MAX_RECIPIENTS}.
-              </p>
-            </div>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Recipient method">
+                <Button
+                  type="button"
+                  variant={recipientsMode === 'groups' ? 'default' : 'outline'}
+                  aria-pressed={recipientsMode === 'groups'}
+                  className="h-auto min-h-11 whitespace-normal px-3 py-2 text-xs sm:text-sm"
+                  disabled={isSending}
+                  onClick={() => setRecipientsMode('groups')}
+                >
+                  CSV file or saved group
+                </Button>
+                <Button
+                  type="button"
+                  variant={recipientsMode === 'numbers' ? 'default' : 'outline'}
+                  aria-pressed={recipientsMode === 'numbers'}
+                  className="h-auto min-h-11 whitespace-normal px-3 py-2 text-xs sm:text-sm"
+                  disabled={isSending}
+                  onClick={() => setRecipientsMode('numbers')}
+                >
+                  Enter phone numbers
+                </Button>
+              </div>
+
+              {recipientsMode === 'groups' ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground/85">Saved groups</Label>
+                    {groupsQuery.isLoading ? (
+                      <Skeleton className="h-16" />
+                    ) : (groupsQuery.data?.items.length ?? 0) === 0 ? (
+                      <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-center text-sm text-muted-foreground">
+                        No saved groups yet. Upload a CSV below to create one.
+                      </p>
+                    ) : (
+                      <div className="max-h-56 space-y-2 overflow-y-auto">
+                        {groupsQuery.data?.items.map((group) => (
+                          <div key={group.id} className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2">
+                            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                              <Checkbox
+                                checked={selectedGroupIds.includes(group.id)}
+                                onCheckedChange={(checked) => setSelectedGroupIds((current) => checked
+                                  ? [...new Set([...current, group.id])]
+                                  : current.filter((id) => id !== group.id))}
+                              />
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium">{group.name}</span>
+                              <span className="shrink-0 text-xs text-muted-foreground">{group.contactCount} contacts</span>
+                            </label>
+                            <div className="flex shrink-0 items-center">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                aria-label={`Rename ${group.name}`}
+                                title="Rename group"
+                                disabled={isSending}
+                                onClick={() => void handleRenameGroup(group.id, group.name)}
+                              >
+                                <Pencil className="size-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                aria-label={`Download ${group.name} CSV`}
+                                title="Download CSV"
+                                disabled={isSending}
+                                onClick={() => void handleDownloadGroup(group.id, group.originalFilename)}
+                              >
+                                <Download className="size-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 text-destructive hover:text-destructive"
+                                aria-label={`Delete ${group.name}`}
+                                title="Delete group"
+                                disabled={isSending}
+                                onClick={() => void handleDeleteGroup(group.id, group.name)}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {groupError ? (
+                      <p role="alert" className="text-xs text-destructive">{groupError}</p>
+                    ) : null}
+                  </div>
+
+                  <div className="space-y-2 border-t border-border/60 pt-4">
+                    <details open className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                      <summary className="cursor-pointer font-medium text-foreground/80">
+                        CSV format
+                      </summary>
+                      <div className="space-y-2 pb-1 pt-2">
+                        <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
+                          <table className="w-full min-w-[28rem] text-left text-xs">
+                            <thead className="border-b border-border/60 bg-muted/40 text-foreground">
+                              <tr>
+                                <th scope="col" className="px-3 py-2 font-semibold">Column</th>
+                                <th scope="col" className="px-3 py-2 font-semibold">Required?</th>
+                                <th scope="col" className="px-3 py-2 font-semibold">What to enter</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60">
+                              <tr>
+                                <td className="px-3 py-2 font-mono text-foreground">phone</td>
+                                <td className="px-3 py-2 text-foreground">Yes</td>
+                                <td className="px-3 py-2">Phone number with country code (10–15 digits).</td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2 font-mono text-foreground">name</td>
+                                <td className="px-3 py-2">Optional</td>
+                                <td className="px-3 py-2">Person’s name.</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                        <p className="font-medium text-foreground/80">Example CSV</p>
+                        <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
+                          <table className="w-full min-w-[20rem] text-left text-xs">
+                            <thead className="border-b border-border/60 bg-muted/40 font-mono text-foreground">
+                              <tr>
+                                <th scope="col" className="px-3 py-2 font-semibold">phone</th>
+                                <th scope="col" className="px-3 py-2 font-semibold">name</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60 font-mono text-foreground">
+                              <tr>
+                                <td className="px-3 py-2">919876543210</td>
+                                <td className="px-3 py-2">Asha</td>
+                              </tr>
+                              <tr>
+                                <td className="px-3 py-2">918765432109</td>
+                                <td className="px-3 py-2">Ravi</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                        <p>
+                          Duplicate phone numbers are skipped. For most campaigns, the required{' '}
+                          <code className="rounded bg-background px-1">phone</code> column and optional{' '}
+                          <code className="rounded bg-background px-1">name</code> column are all you need.
+                        </p>
+                      </div>
+                    </details>
+                    <Label htmlFor="campaign-csv" className="text-sm font-medium">
+                      Upload a CSV recipient list
+                    </Label>
+                    <Input
+                      ref={csvFileRef}
+                      id="campaign-csv"
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={(event) => void handleCsvPreview(event.target.files?.[0] ?? null)}
+                      disabled={isSending || isSavingCsv}
+                    />
+                    {csvFile ? (
+                      <Input
+                        value={csvName}
+                        onChange={(event) => setCsvName(event.target.value)}
+                        placeholder="Group name (optional)"
+                        aria-label="Contact group name"
+                        disabled={isSending || isSavingCsv || !!csvSavedGroupId}
+                      />
+                    ) : null}
+                    {csvFile && !csvSavedGroupId ? (
+                      <p className="text-xs text-muted-foreground">
+                        Leave blank to use the file name. Your CSV contacts will be used automatically.
+                      </p>
+                    ) : null}
+                    {csvPreview ? (
+                      <p className="text-xs text-muted-foreground">
+                        {csvPreview.validCount} valid contacts
+                        {csvPreview.invalidCount > 0 ? ` · ${csvPreview.invalidCount} invalid rows` : ''}
+                      </p>
+                    ) : null}
+                    {csvError ? <p role="alert" className="text-xs text-destructive">{csvError}</p> : null}
+                    {csvFile ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant={csvSavedGroupId ? 'secondary' : 'outline'}
+                          size="sm"
+                          disabled={
+                            isSending ||
+                            isSavingCsv ||
+                            !!csvSavedGroupId ||
+                            !csvPreview ||
+                            csvPreview.validCount === 0
+                          }
+                          onClick={() => void saveCampaignCsv()}
+                        >
+                          {isSavingCsv ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : csvSavedGroupId ? (
+                            <Check className="size-4" />
+                          ) : (
+                            <Upload className="size-4" />
+                          )}
+                          {csvSavedGroupId ? 'Group saved' : 'Save group'}
+                        </Button>
+                        {csvSavedGroupId ? (
+                          <span className="text-xs text-muted-foreground">Saved for this and future campaigns.</span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="campaign-recipients" className="text-sm font-medium text-foreground/85">
+                      Phone numbers
+                    </Label>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',
+                        overLimit
+                          ? 'bg-destructive/10 text-destructive'
+                          : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {parsed.phones.length} entered
+                      {parsed.invalid.length > 0 ? ` · ${parsed.invalid.length} invalid` : ''}
+                    </span>
+                  </div>
+                  <Textarea
+                    id="campaign-recipients"
+                    className="min-h-[144px] resize-y rounded-lg bg-background font-mono text-sm leading-relaxed"
+                    placeholder={'919876543210\n918765432109'}
+                    value={recipientsRaw}
+                    onChange={(event) => setRecipientsRaw(event.target.value)}
+                    disabled={isSending}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Enter one number per line with its country code. Maximum {MAX_RECIPIENTS} numbers.
+                  </p>
+                </div>
+              )}
+            </section>
 
             {formError ? (
               <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
@@ -442,9 +890,14 @@ export function CampaignPage() {
               </p>
             ) : null}
 
+            <div className="flex flex-wrap gap-2">
             <Button
               className="h-11 w-full rounded-lg px-5 sm:w-auto"
-              disabled={isSending || !templateId || parsed.phones.length === 0}
+              disabled={
+                isSending ||
+                !templateId ||
+                (activePhones.length === 0 && activeGroupIds.length === 0 && !hasCsvRecipients)
+              }
               onClick={() => void handleSend()}
             >
               {isSending ? (
@@ -455,11 +908,22 @@ export function CampaignPage() {
               ) : (
                 <>
                   <Send className="mr-2 size-4" />
-                  Send to {parsed.phones.length || 0} recipient
-                  {parsed.phones.length === 1 ? '' : 's'}
+                  Send campaign
                 </>
               )}
             </Button>
+            {isSending ? (
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-11 rounded-lg px-5"
+                onClick={() => void handleStopCampaign()}
+              >
+                <Square className="mr-2 size-4 fill-current" />
+                Stop campaign
+              </Button>
+            ) : null}
+            </div>
           </div>
 
           <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
