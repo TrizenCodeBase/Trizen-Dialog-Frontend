@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { LogOut, Mail, Shield, Building2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/features/auth/context/AuthProvider';
+import { EditProfileDialog } from '@/features/profile/components/EditProfileDialog';
 import {
   getOrganizationDisplayName,
   getUserDisplayName,
@@ -17,7 +19,8 @@ const ROLE_HINT: Record<string, string> = {
 };
 
 export function ProfilePage() {
-  const { user, logout } = useAuth();
+  const { user, logout, isDevMockAuth } = useAuth();
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   if (!user) return null;
 
@@ -39,14 +42,26 @@ export function ProfilePage() {
     <div className="mx-auto max-w-2xl space-y-4">
       <Card className="overflow-hidden border-border/70 shadow-none">
         <div className="border-b border-border/60 bg-gradient-to-br from-primary/[0.07] via-background to-background px-5 py-6 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-sm">
-              {initials}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-sm">
+                {initials}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h2 className="font-display text-xl font-semibold tracking-tight">{displayName}</h2>
+                <p className="text-sm text-muted-foreground">{roleHint}</p>
+              </div>
             </div>
-            <div className="min-w-0 space-y-1">
-              <h2 className="font-display text-xl font-semibold tracking-tight">{displayName}</h2>
-              <p className="text-sm text-muted-foreground">{roleHint}</p>
-            </div>
+            {!isDevMockAuth && (
+              <Button
+                type="button"
+                variant="outline"
+                className="sm:ml-auto"
+                onClick={() => setIsEditOpen(true)}
+              >
+                Edit profile
+              </Button>
+            )}
           </div>
         </div>
 
@@ -73,6 +88,10 @@ export function ProfilePage() {
           ))}
         </CardContent>
       </Card>
+
+      {!isDevMockAuth && (
+        <EditProfileDialog user={user} open={isEditOpen} onOpenChange={setIsEditOpen} />
+      )}
 
       <Card className="border-border/70 shadow-none">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
