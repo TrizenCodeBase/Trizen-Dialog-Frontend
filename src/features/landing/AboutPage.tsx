@@ -39,9 +39,10 @@ export function AboutPage() {
               Business messaging, brought together in one workspace.
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
-              Trizen Dialog helps businesses manage WhatsApp communication in one
-              place—from approved message templates and outbound campaigns to
-              customer conversations, delivery updates, and system integrations.
+              Trizen Dialog is a business messaging and communication platform by
+              Trizen Ventures, designed to help businesses manage WhatsApp
+              communication, message templates, campaigns, customer conversations,
+              delivery updates, and system integrations in one unified workspace.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
