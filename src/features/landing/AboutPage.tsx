@@ -40,7 +40,13 @@ export function AboutPage() {
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
               Trizen Dialog is a business messaging and communication platform by
-              Trizen Ventures, designed to help businesses manage WhatsApp
+              <a
+                href="https://trizenventures.com?utm_source=chatgpt.com"
+                className="text-indigo-700 underline underline-offset-2 hover:text-indigo-800"
+              >
+                {" "}Trizen Ventures
+              </a>
+              , designed to help businesses manage WhatsApp
               communication, message templates, campaigns, customer conversations,
               delivery updates, and system integrations in one unified workspace.
             </p>
