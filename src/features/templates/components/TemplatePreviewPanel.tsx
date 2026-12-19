@@ -58,7 +58,7 @@ export function TemplatePreviewPanel({
       </CardHeader>
       <CardContent className="p-4">
         <div
-          className="mx-auto max-w-sm rounded-xl border bg-[#e5ddd5] p-3 shadow-inner"
+          className="mx-auto max-w-xs rounded-xl border bg-[#e5ddd5] p-3 shadow-inner"
           style={{
             backgroundImage:
               'radial-gradient(circle at 20% 20%, rgba(0,0,0,0.04) 0 2px, transparent 2px 100%)',

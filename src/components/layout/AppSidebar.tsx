@@ -24,6 +24,7 @@ import {
   Phone,
   PhoneCall,
   Plug,
+  Users,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { SidebarUserFooter } from '@/components/layout/SidebarUserFooter';
@@ -61,6 +62,7 @@ const navSections: NavSection[] = [
       { title: 'Inbox', url: '/inbox', icon: Inbox, matchPrefix: true },
       { title: 'Messages', url: '/messages', icon: MessagesSquare },
       { title: 'Campaigns', url: '/campaigns', icon: Megaphone, matchPrefix: true },
+      { title: 'Contact groups', url: '/contact-groups', icon: Users },
       { title: 'Templates', url: '/templates', icon: FileText, matchPrefix: true },
       { title: 'Setup', url: '/whatsapp', icon: Phone, adminOnly: true },
     ],
@@ -243,7 +245,7 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2.5 py-4">
+      <SidebarContent className="px-2.5 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {visibleSections.map((section, index) => (
           <div key={section.label}>
             {index > 0 ? <SidebarSeparator className="mb-3.5 bg-sidebar-border" /> : null}

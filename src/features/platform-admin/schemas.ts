@@ -17,6 +17,12 @@ export const createOrganizationFormSchema = z.object({
 
 export type CreateOrganizationFormValues = z.infer<typeof createOrganizationFormSchema>;
 
+export const approveSignupRequestFormSchema = z.object({
+  adminPassword: z.string().min(8, 'At least 8 characters').max(200),
+});
+
+export type ApproveSignupRequestFormValues = z.infer<typeof approveSignupRequestFormSchema>;
+
 export const updateOrganizationNameFormSchema = z.object({
   name: z.string().trim().min(2, 'Enter the business name').max(120),
 });

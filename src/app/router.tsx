@@ -98,6 +98,11 @@ const CallingLayout = lazy(() =>
 const CampaignPage = lazy(() =>
   import('@/features/campaigns/pages/CampaignPage').then((m) => ({ default: m.CampaignPage })),
 );
+const ContactGroupsPage = lazy(() =>
+  import('@/features/contact-groups/pages/ContactGroupsPage').then((m) => ({
+    default: m.ContactGroupsPage,
+  })),
+);
 const CampaignHistoryPage = lazy(() =>
   import('@/features/campaigns/pages/CampaignHistoryPage').then((m) => ({
     default: m.CampaignHistoryPage,
@@ -164,6 +169,11 @@ const WhatsAppAccountDetailPage = lazy(() =>
     default: m.WhatsAppAccountDetailPage,
   })),
 );
+const SignupRequestsPage = lazy(() =>
+  import('@/features/platform-admin/pages/SignupRequestsPage').then((m) => ({
+    default: m.SignupRequestsPage,
+  })),
+);
 
 function PageLoader() {
   return (
@@ -216,6 +226,7 @@ const routes = [
     ),
     children: [
       { index: true, element: withSuspense(<OrganizationsPage />) },
+      { path: 'requests', element: withSuspense(<SignupRequestsPage />) },
       {
         path: 'organizations/:id',
         element: withSuspense(<OrganizationDetailPage />),
@@ -281,7 +292,7 @@ const routes = [
       { path: '/developer/voice', element: withSuspense(<VoiceApiPage />) },
       { path: '/developer/webhooks', element: withSuspense(<VoiceWebhooksPage />) },
       { path: '/campaigns', element: withSuspense(<CampaignPage />) },
-      { path: '/contact-groups', element: <Navigate to="/campaigns" replace /> },
+      { path: '/contact-groups', element: withSuspense(<ContactGroupsPage />) },
       { path: '/campaigns/history', element: withSuspense(<CampaignHistoryPage />) },
       {
         path: '/campaigns/history/:campaignId',

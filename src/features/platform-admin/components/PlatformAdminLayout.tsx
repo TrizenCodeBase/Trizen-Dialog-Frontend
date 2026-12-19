@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlatformAuth } from '@/features/platform-admin/context/PlatformAuthProvider';
@@ -23,6 +23,30 @@ export function PlatformAdminLayout({ children }: { children: ReactNode }) {
               <p className="mt-1 text-[11px] text-muted-foreground">Organizations & WhatsApp</p>
             </div>
           </Link>
+
+          <nav aria-label="Platform admin" className="flex items-center gap-1">
+            <NavLink
+              end
+              to="/platform"
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'
+                }`
+              }
+            >
+              Clients
+            </NavLink>
+            <NavLink
+              to="/platform/requests"
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'
+                }`
+              }
+            >
+              Access requests
+            </NavLink>
+          </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {admin ? (

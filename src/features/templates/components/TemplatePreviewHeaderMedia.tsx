@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { FileText, Play } from 'lucide-react';
+import { useState } from 'react';
+import { FileText } from 'lucide-react';
 import { resolveTemplateMediaUrl } from '@/features/templates/utils/resolveTemplateMediaUrl';
 import { cn } from '@/lib/utils';
 
@@ -22,13 +22,9 @@ export function TemplatePreviewHeaderMedia({
   variant = 'full',
   className,
 }: TemplatePreviewHeaderMediaProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedMediaUrl, setFailedMediaUrl] = useState<string | null>(null);
   const resolvedMediaUrl = resolveTemplateMediaUrl(mediaUrl);
   const imageClass = cn(VARIANT_CLASS[variant], className);
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [resolvedMediaUrl]);
 
   if (headerType === 'document') {
     return (
@@ -45,40 +41,33 @@ export function TemplatePreviewHeaderMedia({
     );
   }
 
-  if (!resolvedMediaUrl || imageFailed) {
-    return null;
+  if (!resolvedMediaUrl || failedMediaUrl === resolvedMediaUrl) {
+    return (
+      <div
+        role="status"
+        className={cn(
+          'flex w-full items-center justify-center bg-muted text-xs text-muted-foreground',
+          variant === 'mini' ? 'aspect-video max-h-20' : 'aspect-video',
+          className,
+        )}
+      >
+        {headerType === 'video' ? 'Video preview unavailable' : 'Image preview unavailable'}
+      </div>
+    );
   }
 
   if (headerType === 'video') {
-    if (resolvedMediaUrl.startsWith('blob:') || resolvedMediaUrl.startsWith('data:')) {
-      return <video src={resolvedMediaUrl} className={imageClass} muted />;
-    }
-
     return (
-      <div className="relative">
-        <img
-          key={resolvedMediaUrl}
-          src={resolvedMediaUrl}
-          alt=""
-          className={imageClass}
-          onError={() => setImageFailed(true)}
-        />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
-          <div
-            className={cn(
-              'rounded-full bg-black/50',
-              variant === 'mini' ? 'p-1' : 'p-2',
-            )}
-          >
-            <Play
-              className={cn(
-                'text-white fill-white',
-                variant === 'mini' ? 'h-3 w-3' : 'h-5 w-5',
-              )}
-            />
-          </div>
-        </div>
-      </div>
+      <video
+        key={resolvedMediaUrl}
+        src={resolvedMediaUrl}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label="Video template header preview"
+        className={imageClass}
+        onError={() => setFailedMediaUrl(resolvedMediaUrl)}
+      />
     );
   }
 
@@ -88,7 +77,7 @@ export function TemplatePreviewHeaderMedia({
       src={resolvedMediaUrl}
       alt=""
       className={imageClass}
-      onError={() => setImageFailed(true)}
+      onError={() => setFailedMediaUrl(resolvedMediaUrl)}
     />
   );
 }

@@ -114,14 +114,14 @@ export function AppLayout({ children }: AppLayoutProps) {
           : { title: APP_NAME });
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen className="h-svh overflow-hidden">
       <AppSidebar />
-      <SidebarInset className="border-l border-border/40 bg-background">
+      <SidebarInset className="h-svh min-h-0 min-w-0 overflow-x-hidden overflow-y-auto border-l border-border/40 bg-background">
         <div className="sticky top-0 z-20 border-b border-border/50 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
           <DevMockAuthBanner />
           <TopNav pageTitle={page.title} description={page.description} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5 lg:p-6">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 sm:p-5 lg:p-6">
           <div className="mx-auto w-full min-w-0 max-w-7xl flex-1">{children}</div>
         </div>
       </SidebarInset>

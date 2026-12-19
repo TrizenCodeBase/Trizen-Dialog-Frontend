@@ -84,6 +84,17 @@ export type CreateOrganizationResult = {
   adminUser: PlatformAdminUser;
 };
 
+export type SignupRequest = {
+  id: string;
+  fullName: string;
+  email: string;
+  companyName: string;
+  status: 'PENDING' | 'APPROVED';
+  createdAt: string;
+};
+
+export type ApproveSignupRequestResult = CreateOrganizationResult;
+
 export function getPlatformAdminDisplayName(admin: PlatformAdminUser): string {
   const name = `${admin.firstName ?? ''} ${admin.lastName ?? ''}`.trim();
   return name || admin.email;

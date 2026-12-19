@@ -19,9 +19,11 @@ const urlButtonRowSchema = z.object({
   urlType: z.enum(['static', 'dynamic']),
 });
 
+const TEMPLATE_MEDIA_HANDLE_MAX_LENGTH = 4096;
+
 const carouselCardRowSchema = z.object({
   id: z.string(),
-  imageHandle: z.string(),
+  imageHandle: z.string().max(TEMPLATE_MEDIA_HANDLE_MAX_LENGTH),
   imageMediaUrl: z.string().optional(),
   imageFileName: z.string(),
   bodyText: z.string().max(160),
@@ -63,7 +65,7 @@ export const templateCreateFormSchema = z
     carouselCards: z.array(carouselCardRowSchema),
     headerType: z.enum(TEMPLATE_HEADER_TYPES),
     headerText: z.string().max(60).optional(),
-    headerMediaHandle: z.string().optional(),
+    headerMediaHandle: z.string().max(TEMPLATE_MEDIA_HANDLE_MAX_LENGTH).optional(),
     headerMediaUrl: z.string().url().optional(),
     headerMediaFormat: z.enum(['IMAGE', 'VIDEO', 'DOCUMENT']).optional(),
     headerMediaFileName: z.string().optional(),

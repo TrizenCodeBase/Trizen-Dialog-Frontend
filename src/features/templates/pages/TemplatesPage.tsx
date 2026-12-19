@@ -37,6 +37,7 @@ const TEMPLATE_FILTER_DEFAULTS = {
   metaStatus: undefined as MetaTemplateStatus | undefined,
   category: undefined as TemplateCategory | undefined,
   search: undefined as string | undefined,
+  whatsAppAccountId: undefined as string | undefined,
 };
 const TEMPLATE_STATUS_POLL_INTERVAL_MS = 30_000;
 
@@ -59,7 +60,7 @@ export function TemplatesPage() {
   const locationAccountId = (
     location.state as { whatsAppAccountId?: string } | null
   )?.whatsAppAccountId;
-  const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(locationAccountId);
+  const requestedAccountId = params.whatsAppAccountId ?? locationAccountId;
   const previousAccountIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -72,23 +73,30 @@ export function TemplatesPage() {
     [connectedAccounts],
   );
 
+  const selectedAccountId =
+    requestedAccountId && connectedAccountIds.includes(requestedAccountId)
+      ? requestedAccountId
+      : undefined;
   const activeAccountId =
     selectedAccountId ??
     defaultAccountId ??
     (useMockData ? DEV_MOCK_WHATSAPP_ACCOUNT_ID : undefined);
 
   useEffect(() => {
-    if (selectedAccountId && connectedAccountIds.includes(selectedAccountId)) {
+    if (connectedAccountIds.length === 0) {
       return;
     }
-    if (locationAccountId && connectedAccountIds.includes(locationAccountId)) {
-      setSelectedAccountId(locationAccountId);
+    if (requestedAccountId && connectedAccountIds.includes(requestedAccountId)) {
       return;
     }
-    if (defaultAccountId) {
-      setSelectedAccountId(defaultAccountId);
+    const nextAccountId =
+      locationAccountId && connectedAccountIds.includes(locationAccountId)
+        ? locationAccountId
+        : defaultAccountId;
+    if (nextAccountId) {
+      setParams({ whatsAppAccountId: nextAccountId });
     }
-  }, [connectedAccountIds, defaultAccountId, locationAccountId, selectedAccountId]);
+  }, [connectedAccountIds, defaultAccountId, locationAccountId, requestedAccountId, setParams]);
 
   useEffect(() => {
     if (
@@ -119,6 +127,7 @@ export function TemplatesPage() {
     queryKey: templateKeys.list(queryParams),
     queryFn: () => listTemplates(queryParams),
     enabled: !useMockData && Boolean(activeAccountId),
+    refetchOnMount: 'always',
     refetchInterval: (query) =>
       query.state.data?.items.some((template) => template.metaStatus === 'PENDING')
         ? TEMPLATE_STATUS_POLL_INTERVAL_MS
@@ -195,7 +204,7 @@ export function TemplatesPage() {
         <TemplatesPageControls
           accounts={connectedAccounts}
           selectedAccountId={activeAccountId}
-          onSelectedAccountIdChange={setSelectedAccountId}
+          onSelectedAccountIdChange={(whatsAppAccountId) => setParams({ whatsAppAccountId })}
           canManage={canManage}
           isSyncing={syncAllMutation.isPending}
           onSyncAll={handleSyncAll}

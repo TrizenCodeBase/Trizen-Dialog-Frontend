@@ -18,6 +18,8 @@ export type PhoneNumberOption = {
 
   label: string;
 
+  isDefault: boolean;
+
 };
 
 
@@ -27,6 +29,8 @@ const MOCK_PHONE_OPTIONS: PhoneNumberOption[] = DEV_MOCK_PHONE_NUMBERS.map((phon
   id: phone.id,
 
   label: `${phone.displayNumber}${phone.isDefault ? ' (default)' : ''}`,
+
+  isDefault: phone.isDefault,
 
 }));
 
@@ -57,6 +61,8 @@ export function usePhoneNumberOptions(enabled = true) {
         id: phone.id,
 
         label: `${phone.displayNumber}${phone.isDefault ? ' (default)' : ''}`,
+
+        isDefault: phone.isDefault,
 
       }));
 

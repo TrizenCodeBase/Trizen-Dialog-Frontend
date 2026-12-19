@@ -13,3 +13,9 @@ export const platformOrganizationKeys = {
   whatsAppAccountDetail: (orgId: string, accountId: string) =>
     [...platformOrganizationKeys.all, 'whatsapp-account', orgId, accountId] as const,
 };
+
+export const platformSignupRequestKeys = {
+  all: ['platform-signup-requests'] as const,
+  list: (params: { page: number; limit: number }) =>
+    [...platformSignupRequestKeys.all, 'list', params] as const,
+};

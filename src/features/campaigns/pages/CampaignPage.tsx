@@ -1,9 +1,23 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Download, History, Loader2, Megaphone, Pencil, Send, Square, Trash2, Upload } from 'lucide-react';
+import { Check, Download, Eye, History, Loader2, Mail, Megaphone, Pencil, Plus, Send, Square, Trash2, Upload, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -57,6 +71,7 @@ import {
   createContactGroup,
   deleteContactGroup,
   downloadContactGroup,
+  getContactGroup,
   listContactGroups,
   previewContactGroup,
   updateContactGroup,
@@ -88,8 +103,11 @@ export function CampaignPage() {
   const [isSending, setIsSending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState(0);
   const [recipientsMode, setRecipientsMode] = useState<'groups' | 'numbers'>('groups');
+  const [showRecipientOptions, setShowRecipientOptions] = useState(false);
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const [viewingGroupId, setViewingGroupId] = useState<string | null>(null);
   const [csvName, setCsvName] = useState('');
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvPreview, setCsvPreview] = useState<ContactGroupPreview | null>(null);
@@ -97,6 +115,9 @@ export function CampaignPage() {
   const [csvError, setCsvError] = useState<string | null>(null);
   const [groupError, setGroupError] = useState<string | null>(null);
   const [isSavingCsv, setIsSavingCsv] = useState(false);
+  const [phoneGroupName, setPhoneGroupName] = useState('');
+  const [phoneGroupError, setPhoneGroupError] = useState<string | null>(null);
+  const [isSavingPhoneGroup, setIsSavingPhoneGroup] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
   const stopRequestedRef = useRef(false);
 
@@ -137,6 +158,9 @@ export function CampaignPage() {
     () => templateHasDynamicUrlButton(templateDetailQuery.data?.currentVersionDetail?.components),
     [templateDetailQuery.data?.currentVersionDetail?.components],
   );
+  const phoneOptions = phonesQuery.data ?? [];
+  const defaultPhoneOption = phoneOptions.find((option) => option.isDefault);
+  const solePhoneOption = phoneOptions.length === 1 ? phoneOptions[0] : null;
 
   // Reset the variable inputs whenever the selected template (or its resolved slot
   // list) changes — adjusted during render, React's recommended pattern for this,
@@ -156,6 +180,14 @@ export function CampaignPage() {
     queryFn: () => listContactGroups({ page: 1, limit: 50 }),
     enabled: canSend,
   });
+  const groupDetailQuery = useQuery({
+    queryKey: ['contact-groups', 'detail', viewingGroupId],
+    queryFn: () => {
+      if (!viewingGroupId) throw new Error('Select a contact group to view.');
+      return getContactGroup(viewingGroupId);
+    },
+    enabled: Boolean(viewingGroupId),
+  });
 
   const parsed = useMemo(() => parseRecipientPhones(recipientsRaw), [recipientsRaw]);
   const overLimit = parsed.phones.length > MAX_RECIPIENTS;
@@ -168,6 +200,8 @@ export function CampaignPage() {
   const activeGroupIds = recipientsMode === 'groups' ? selectedGroupIds : [];
   const activePhones = recipientsMode === 'numbers' ? parsed.phones : [];
   const activeInvalidPhones = recipientsMode === 'numbers' ? parsed.invalid : [];
+  const hasCampaignRecipients =
+    activePhones.length > 0 || activeGroupIds.length > 0 || hasCsvRecipients;
 
   const summary = useMemo(() => {
     const queued = results.filter((r) => r.status === 'queued').length;
@@ -233,6 +267,45 @@ export function CampaignPage() {
       return null;
     } finally {
       setIsSavingCsv(false);
+    }
+  }
+
+  async function savePhoneNumbersAsGroup() {
+    setPhoneGroupError(null);
+    if (!phoneGroupName.trim()) {
+      setPhoneGroupError('Enter a name for this contact group.');
+      return;
+    }
+    if (parsed.phones.length === 0) {
+      setPhoneGroupError('Enter at least one valid phone number.');
+      return;
+    }
+    if (overLimit) {
+      setPhoneGroupError(`This campaign allows up to ${MAX_RECIPIENTS} phone numbers.`);
+      return;
+    }
+    if (parsed.invalid.length > 0) {
+      setPhoneGroupError('Fix or remove invalid phone numbers before saving this group.');
+      return;
+    }
+
+    setIsSavingPhoneGroup(true);
+    try {
+      const csvFile = new File(
+        [`phone\n${parsed.phones.join('\n')}\n`],
+        'phone-numbers.csv',
+        { type: 'text/csv' },
+      );
+      const result = await createContactGroup(phoneGroupName.trim(), csvFile);
+      setSelectedGroupIds((current) => [...new Set([...current, result.group.id])]);
+      setRecipientsMode('groups');
+      setPhoneGroupName('');
+      void queryClient.invalidateQueries({ queryKey: ['contact-groups'] });
+      setShowRecipientOptions(false);
+    } catch (reason) {
+      setPhoneGroupError(getApiErrorMessage(reason, 'Could not save phone numbers as a group.'));
+    } finally {
+      setIsSavingPhoneGroup(false);
     }
   }
 
@@ -364,7 +437,7 @@ export function CampaignPage() {
     setHistoryId(null);
     progressRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const senderPhoneId = parsePhoneNumberId(phoneNumberId);
+    const senderPhoneId = solePhoneOption?.id ?? parsePhoneNumberId(phoneNumberId);
     const campaignGroupIds = [
       ...new Set([...activeGroupIds, ...(directCsvGroupId ? [directCsvGroupId] : [])]),
     ];
@@ -515,6 +588,53 @@ export function CampaignPage() {
     void queryClient.invalidateQueries({ queryKey: campaignKeys.all });
   }
 
+  function handleContinue() {
+    setFormError(null);
+    if (currentStep === 0) {
+      if (!selectedTemplate) {
+        setFormError('Select an approved template.');
+        return;
+      }
+      if (templateDetailQuery.isLoading) {
+        setFormError('Template details are still loading. Please try again.');
+        return;
+      }
+      if (templateDetailQuery.isError) {
+        setFormError(getApiErrorMessage(templateDetailQuery.error, 'Could not load template details.'));
+        return;
+      }
+      for (const slot of variableSlots) {
+        if (!variables[slot.key]?.trim()) {
+          setFormError(`${slot.label} is required.`);
+          return;
+        }
+      }
+      if (needsButtonUrlSuffix && !buttonUrlSuffix.trim()) {
+        setFormError('Button link suffix is required for this template.');
+        return;
+      }
+    } else if (currentStep === 1) {
+      if (!hasCampaignRecipients) {
+        setFormError(
+          recipientsMode === 'groups'
+            ? 'Select a saved group or upload a valid CSV recipient list.'
+            : 'Enter at least one valid phone number.',
+        );
+        return;
+      }
+      if (recipientsMode === 'numbers' && overLimit) {
+        setFormError(`Limit is ${MAX_RECIPIENTS} recipients per campaign.`);
+        return;
+      }
+      if (activeInvalidPhones.length > 0) {
+        setFormError(`Fix invalid numbers: ${activeInvalidPhones.slice(0, 3).join(', ')}`);
+        return;
+      }
+    }
+
+    setCurrentStep((step) => Math.min(step + 1, 2));
+  }
+
   if (!canSend) {
     return (
       <EmptyState
@@ -550,380 +670,453 @@ export function CampaignPage() {
         </CardHeader>
         <CardContent className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)] lg:gap-7 lg:p-6">
           <div className="space-y-5">
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-foreground/85">Template</Label>
-              {templatesQuery.isLoading ? (
-                <Skeleton className="h-11 rounded-lg" />
-              ) : (
-                <Select value={templateId} onValueChange={setTemplateId}>
-                  <SelectTrigger className="h-11 rounded-lg">
-                    <SelectValue placeholder="Select approved template" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {templateOptions.map((option) => (
-                      <SelectItem key={option.id} value={option.id}>
-                        {option.metaTemplateName} ({option.language})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium text-foreground/85">
-                Sender phone (optional)
-              </Label>
-              {phonesQuery.isLoading ? (
-                <Skeleton className="h-11 rounded-lg" />
-              ) : (
-                <Select value={phoneNumberId} onValueChange={setPhoneNumberId}>
-                  <SelectTrigger className="h-11 rounded-lg">
-                    <SelectValue placeholder="Default phone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={PHONE_DEFAULT_VALUE}>Default phone</SelectItem>
-                    {phonesQuery.data?.map((option) => (
-                      <SelectItem key={option.id} value={option.id}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            {templateId ? (
-              <div className="space-y-4 rounded-xl border border-border/70 bg-muted/15 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Shared variables
-                </p>
-                {templateDetailQuery.isLoading ? (
-                  <Skeleton className="h-16" />
-                ) : variableSlots.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No body variables for this template.</p>
-                ) : (
-                  variableSlots.map((slot) => (
-                    <div key={slot.key} className="space-y-1.5">
-                      <Label className="text-sm">{slot.label}</Label>
-                      <Input
-                        className="h-10 rounded-lg"
-                        value={variables[slot.key] ?? ''}
-                        onChange={(event) =>
-                          setVariables((prev) => ({ ...prev, [slot.key]: event.target.value }))
-                        }
-                      />
-                    </div>
-                  ))
-                )}
-                {needsButtonUrlSuffix ? (
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Button link suffix</Label>
-                    <Input
-                      className="h-10 rounded-lg"
-                      placeholder="task id"
-                      value={buttonUrlSuffix}
-                      onChange={(event) => setButtonUrlSuffix(event.target.value)}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            <section className="space-y-4 rounded-xl border border-border/70 p-4">
-              <div>
-                <h3 className="text-sm font-medium text-foreground/85">Choose how to add recipients</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Pick one method. You can switch any time before sending.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Recipient method">
-                <Button
-                  type="button"
-                  variant={recipientsMode === 'groups' ? 'default' : 'outline'}
-                  aria-pressed={recipientsMode === 'groups'}
-                  className="h-auto min-h-11 whitespace-normal px-3 py-2 text-xs sm:text-sm"
-                  disabled={isSending}
-                  onClick={() => setRecipientsMode('groups')}
-                >
-                  CSV file or saved group
-                </Button>
-                <Button
-                  type="button"
-                  variant={recipientsMode === 'numbers' ? 'default' : 'outline'}
-                  aria-pressed={recipientsMode === 'numbers'}
-                  className="h-auto min-h-11 whitespace-normal px-3 py-2 text-xs sm:text-sm"
-                  disabled={isSending}
-                  onClick={() => setRecipientsMode('numbers')}
-                >
-                  Enter phone numbers
-                </Button>
-              </div>
-
-              {recipientsMode === 'groups' ? (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground/85">Saved groups</Label>
-                    {groupsQuery.isLoading ? (
-                      <Skeleton className="h-16" />
-                    ) : (groupsQuery.data?.items.length ?? 0) === 0 ? (
-                      <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-center text-sm text-muted-foreground">
-                        No saved groups yet. Upload a CSV below to create one.
-                      </p>
-                    ) : (
-                      <div className="max-h-56 space-y-2 overflow-y-auto">
-                        {groupsQuery.data?.items.map((group) => (
-                          <div key={group.id} className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2">
-                            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                              <Checkbox
-                                checked={selectedGroupIds.includes(group.id)}
-                                onCheckedChange={(checked) => setSelectedGroupIds((current) => checked
-                                  ? [...new Set([...current, group.id])]
-                                  : current.filter((id) => id !== group.id))}
-                              />
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium">{group.name}</span>
-                              <span className="shrink-0 text-xs text-muted-foreground">{group.contactCount} contacts</span>
-                            </label>
-                            <div className="flex shrink-0 items-center">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                aria-label={`Rename ${group.name}`}
-                                title="Rename group"
-                                disabled={isSending}
-                                onClick={() => void handleRenameGroup(group.id, group.name)}
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                aria-label={`Download ${group.name} CSV`}
-                                title="Download CSV"
-                                disabled={isSending}
-                                onClick={() => void handleDownloadGroup(group.id, group.originalFilename)}
-                              >
-                                <Download className="size-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 text-destructive hover:text-destructive"
-                                aria-label={`Delete ${group.name}`}
-                                title="Delete group"
-                                disabled={isSending}
-                                onClick={() => void handleDeleteGroup(group.id, group.name)}
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {groupError ? (
-                      <p role="alert" className="text-xs text-destructive">{groupError}</p>
-                    ) : null}
-                  </div>
-
-                  <div className="space-y-2 border-t border-border/60 pt-4">
-                    <details open className="rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                      <summary className="cursor-pointer font-medium text-foreground/80">
-                        CSV format
-                      </summary>
-                      <div className="space-y-2 pb-1 pt-2">
-                        <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
-                          <table className="w-full min-w-[28rem] text-left text-xs">
-                            <thead className="border-b border-border/60 bg-muted/40 text-foreground">
-                              <tr>
-                                <th scope="col" className="px-3 py-2 font-semibold">Column</th>
-                                <th scope="col" className="px-3 py-2 font-semibold">Required?</th>
-                                <th scope="col" className="px-3 py-2 font-semibold">What to enter</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/60">
-                              <tr>
-                                <td className="px-3 py-2 font-mono text-foreground">phone</td>
-                                <td className="px-3 py-2 text-foreground">Yes</td>
-                                <td className="px-3 py-2">Phone number with country code (10–15 digits).</td>
-                              </tr>
-                              <tr>
-                                <td className="px-3 py-2 font-mono text-foreground">name</td>
-                                <td className="px-3 py-2">Optional</td>
-                                <td className="px-3 py-2">Person’s name.</td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                        <p className="font-medium text-foreground/80">Example CSV</p>
-                        <div className="overflow-x-auto rounded-md border border-border/60 bg-background">
-                          <table className="w-full min-w-[20rem] text-left text-xs">
-                            <thead className="border-b border-border/60 bg-muted/40 font-mono text-foreground">
-                              <tr>
-                                <th scope="col" className="px-3 py-2 font-semibold">phone</th>
-                                <th scope="col" className="px-3 py-2 font-semibold">name</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/60 font-mono text-foreground">
-                              <tr>
-                                <td className="px-3 py-2">919876543210</td>
-                                <td className="px-3 py-2">Asha</td>
-                              </tr>
-                              <tr>
-                                <td className="px-3 py-2">918765432109</td>
-                                <td className="px-3 py-2">Ravi</td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                        <p>
-                          Duplicate phone numbers are skipped. For most campaigns, the required{' '}
-                          <code className="rounded bg-background px-1">phone</code> column and optional{' '}
-                          <code className="rounded bg-background px-1">name</code> column are all you need.
-                        </p>
-                      </div>
-                    </details>
-                    <Label htmlFor="campaign-csv" className="text-sm font-medium">
-                      Upload a CSV recipient list
-                    </Label>
-                    <Input
-                      ref={csvFileRef}
-                      id="campaign-csv"
-                      type="file"
-                      accept=".csv,text/csv"
-                      onChange={(event) => void handleCsvPreview(event.target.files?.[0] ?? null)}
-                      disabled={isSending || isSavingCsv}
-                    />
-                    {csvFile ? (
-                      <Input
-                        value={csvName}
-                        onChange={(event) => setCsvName(event.target.value)}
-                        placeholder="Group name (optional)"
-                        aria-label="Contact group name"
-                        disabled={isSending || isSavingCsv || !!csvSavedGroupId}
-                      />
-                    ) : null}
-                    {csvFile && !csvSavedGroupId ? (
-                      <p className="text-xs text-muted-foreground">
-                        Leave blank to use the file name. Your CSV contacts will be used automatically.
-                      </p>
-                    ) : null}
-                    {csvPreview ? (
-                      <p className="text-xs text-muted-foreground">
-                        {csvPreview.validCount} valid contacts
-                        {csvPreview.invalidCount > 0 ? ` · ${csvPreview.invalidCount} invalid rows` : ''}
-                      </p>
-                    ) : null}
-                    {csvError ? <p role="alert" className="text-xs text-destructive">{csvError}</p> : null}
-                    {csvFile ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant={csvSavedGroupId ? 'secondary' : 'outline'}
-                          size="sm"
-                          disabled={
-                            isSending ||
-                            isSavingCsv ||
-                            !!csvSavedGroupId ||
-                            !csvPreview ||
-                            csvPreview.validCount === 0
-                          }
-                          onClick={() => void saveCampaignCsv()}
-                        >
-                          {isSavingCsv ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : csvSavedGroupId ? (
-                            <Check className="size-4" />
-                          ) : (
-                            <Upload className="size-4" />
-                          )}
-                          {csvSavedGroupId ? 'Group saved' : 'Save group'}
-                        </Button>
-                        {csvSavedGroupId ? (
-                          <span className="text-xs text-muted-foreground">Saved for this and future campaigns.</span>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="campaign-recipients" className="text-sm font-medium text-foreground/85">
-                      Phone numbers
-                    </Label>
+            <ol aria-label="Campaign steps" className="flex items-center rounded-xl border border-border/70 bg-background px-3 py-3 sm:px-5">
+              {['Message', 'Recipients', 'Send'].map((step, index) => (
+                <li key={step} className="flex min-w-0 flex-1 items-center last:flex-none">
+                  <button
+                    type="button"
+                    className="flex shrink-0 items-center gap-2 disabled:cursor-default"
+                    disabled={index > currentStep || isSending}
+                    aria-current={index === currentStep ? 'step' : undefined}
+                    onClick={() => {
+                      setFormError(null);
+                      setCurrentStep(index);
+                    }}
+                  >
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',
-                        overLimit
-                          ? 'bg-destructive/10 text-destructive'
-                          : 'bg-muted text-muted-foreground',
+                        'flex size-8 items-center justify-center rounded-full border text-xs font-semibold',
+                        index < currentStep
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : index === currentStep
+                            ? 'border-primary text-primary'
+                            : 'border-border text-muted-foreground',
                       )}
                     >
-                      {parsed.phones.length} entered
-                      {parsed.invalid.length > 0 ? ` · ${parsed.invalid.length} invalid` : ''}
+                      {index < currentStep ? <Check className="size-4" /> : index + 1}
                     </span>
-                  </div>
-                  <Textarea
-                    id="campaign-recipients"
-                    className="min-h-[144px] resize-y rounded-lg bg-background font-mono text-sm leading-relaxed"
-                    placeholder={'919876543210\n918765432109'}
-                    value={recipientsRaw}
-                    onChange={(event) => setRecipientsRaw(event.target.value)}
-                    disabled={isSending}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Enter one number per line with its country code. Maximum {MAX_RECIPIENTS} numbers.
+                    <span className={cn(
+                      'hidden text-sm font-medium sm:inline',
+                      index === currentStep ? 'text-foreground' : 'text-muted-foreground',
+                    )}>
+                      {step}
+                    </span>
+                  </button>
+                  {index < 2 ? <span className="mx-3 h-px flex-1 bg-border sm:mx-4" /> : null}
+                </li>
+              ))}
+            </ol>
+
+            {currentStep === 0 ? (
+            <>
+            <section className="space-y-5 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Mail className="size-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight">Choose a message</h3>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Only approved WhatsApp templates are listed
                   </p>
                 </div>
-              )}
-            </section>
+              </div>
 
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Template</Label>
+                {templatesQuery.isLoading ? (
+                  <Skeleton className="h-11 rounded-lg" />
+                ) : (
+                  <Select value={templateId} onValueChange={setTemplateId}>
+                    <SelectTrigger className="h-11 rounded-lg">
+                      <SelectValue placeholder="Select an approved template" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templateOptions.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                          {option.metaTemplateName} ({option.language})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+
+              <details className="group border-t border-border/60 pt-3">
+                <summary className="cursor-pointer list-none text-sm font-medium text-foreground/85 marker:hidden">
+                  <span className="mr-2 inline-block text-muted-foreground transition-transform group-open:rotate-90">›</span>
+                  Sending number & advanced settings
+                </summary>
+                <div className="space-y-4 pt-4">
+                  <p className="text-xs text-muted-foreground">
+                    Choose the linked WhatsApp number that sends this campaign, or review the only number available.
+                  </p>
+                  <div className="space-y-1.5">
+                    {phonesQuery.isLoading ? (
+                      <Skeleton className="h-11 rounded-lg" />
+                    ) : phonesQuery.isError ? (
+                      <p role="alert" className="text-sm text-destructive">
+                        {getApiErrorMessage(phonesQuery.error, 'Could not load linked WhatsApp numbers.')}
+                      </p>
+                    ) : solePhoneOption ? (
+                      <div className="rounded-lg border border-border/70 bg-muted/15 px-3 py-2.5">
+                        <p className="text-xs font-medium text-muted-foreground">Sending through</p>
+                        <p className="mt-1 text-sm font-semibold tabular-nums">
+                          {solePhoneOption.label.replace(/\s+\(default\)$/i, '')}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          This account has one linked WhatsApp number.
+                        </p>
+                      </div>
+                    ) : phoneOptions.length > 1 ? (
+                      <>
+                        <Label className="text-sm font-medium">Sending from</Label>
+                        <Select value={phoneNumberId} onValueChange={setPhoneNumberId}>
+                          <SelectTrigger className="h-11 rounded-lg">
+                            <SelectValue placeholder="Choose a linked number" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value={PHONE_DEFAULT_VALUE}>
+                              {defaultPhoneOption?.label ?? 'Account default'}
+                            </SelectItem>
+                            {phoneOptions.filter((option) => option.id !== defaultPhoneOption?.id).map((option) => (
+                              <SelectItem key={option.id} value={option.id}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Choose which linked WhatsApp number sends this campaign.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No WhatsApp numbers are linked to this account.
+                      </p>
+                    )}
+                  </div>
+
+                  {templateId &&
+                  !templateDetailQuery.isLoading &&
+                  (variableSlots.length > 0 || needsButtonUrlSuffix) ? (
+                    <div className="space-y-4 rounded-xl border border-border/70 bg-muted/15 p-4">
+                      {variableSlots.length > 0 ? (
+                        <>
+                          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                            Template variables
+                          </p>
+                          {variableSlots.map((slot) => (
+                            <div key={slot.key} className="space-y-1.5">
+                              <Label className="text-sm">{slot.label}</Label>
+                              <Input
+                                className="h-10 rounded-lg"
+                                value={variables[slot.key] ?? ''}
+                                onChange={(event) =>
+                                  setVariables((prev) => ({ ...prev, [slot.key]: event.target.value }))
+                                }
+                              />
+                            </div>
+                          ))}
+                        </>
+                      ) : null}
+                      {needsButtonUrlSuffix ? (
+                        <div className="space-y-1.5">
+                          <Label className="text-sm">Button link suffix</Label>
+                          <Input
+                            className="h-10 rounded-lg"
+                            placeholder="task id"
+                            value={buttonUrlSuffix}
+                            onChange={(event) => setButtonUrlSuffix(event.target.value)}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+            </section>
             {formError ? (
               <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
                 {formError}
               </p>
             ) : null}
+            <div className="flex justify-end">
+              <Button type="button" className="h-11 rounded-lg px-5" onClick={handleContinue}>
+                Continue to recipients
+              </Button>
+            </div>
+            </>
+            ) : null}
 
-            <div className="flex flex-wrap gap-2">
-            <Button
-              className="h-11 w-full rounded-lg px-5 sm:w-auto"
-              disabled={
-                isSending ||
-                !templateId ||
-                (activePhones.length === 0 && activeGroupIds.length === 0 && !hasCsvRecipients)
-              }
-              onClick={() => void handleSend()}
-            >
-              {isSending ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Sending… {summary.total - summary.pending}/{summary.total}
-                </>
+            {currentStep === 1 ? (
+            <>
+            <section className="space-y-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Users className="size-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold tracking-tight">Choose who receives it</h3>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      Select one or more saved groups
+                    </p>
+                  </div>
+                </div>
+                <Button asChild type="button" variant="outline" size="sm" className="shrink-0">
+                  <Link to="/contact-groups" target="_blank" rel="noreferrer">
+                    Manage groups
+                  </Link>
+                </Button>
+              </div>
+
+              {recipientsMode === 'groups' ? (
+                groupsQuery.isLoading ? (
+                  <Skeleton className="h-16 rounded-xl" />
+                ) : (groupsQuery.data?.items.length ?? 0) === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border/70 px-3 py-5 text-center text-sm text-muted-foreground">
+                    No saved groups yet. Add recipients to upload a CSV.
+                  </p>
+                ) : (
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
+                    {groupsQuery.data?.items.map((group) => (
+                      <div
+                        key={group.id}
+                        className="flex min-h-[72px] items-center gap-2 rounded-xl border border-border/70 px-3 py-2"
+                      >
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                          <Checkbox
+                            checked={selectedGroupIds.includes(group.id)}
+                            disabled={isSending}
+                            onCheckedChange={(checked) => setSelectedGroupIds((current) => checked
+                              ? [...new Set([...current, group.id])]
+                              : current.filter((id) => id !== group.id))}
+                          />
+                          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-semibold text-muted-foreground">
+                            {group.name.slice(0, 2).toUpperCase()}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{group.name}</span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {group.contactCount} contacts · Saved group
+                            </span>
+                          </span>
+                        </label>
+                        <div className="flex shrink-0 items-center">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={`View numbers in ${group.name}`}
+                            title="View phone numbers"
+                            onClick={() => setViewingGroupId(group.id)}
+                          >
+                            <Eye className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={`Rename ${group.name}`}
+                            title="Rename group"
+                            disabled={isSending}
+                            onClick={() => void handleRenameGroup(group.id, group.name)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={`Download ${group.name} CSV`}
+                            title="Download CSV"
+                            disabled={isSending}
+                            onClick={() => void handleDownloadGroup(group.id, group.originalFilename)}
+                          >
+                            <Download className="size-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-destructive hover:text-destructive"
+                            aria-label={`Delete ${group.name}`}
+                            title="Delete group"
+                            disabled={isSending}
+                            onClick={() => void handleDeleteGroup(group.id, group.name)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
               ) : (
-                <>
-                  <Send className="mr-2 size-4" />
-                  Send campaign
-                </>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">Phone numbers</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {parsed.phones.length} entered
+                      {parsed.invalid.length > 0 ? ` · ${parsed.invalid.length} invalid` : ''}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSending}
+                    onClick={() => setShowRecipientOptions(true)}
+                  >
+                    Edit numbers
+                  </Button>
+                </div>
               )}
-            </Button>
-            {isSending ? (
+
+              {groupError ? <p role="alert" className="text-xs text-destructive">{groupError}</p> : null}
+
               <Button
                 type="button"
-                variant="destructive"
-                className="h-11 rounded-lg px-5"
-                onClick={() => void handleStopCampaign()}
+                variant="outline"
+                className="h-14 w-full rounded-xl border-dashed text-primary hover:text-primary"
+                disabled={isSending}
+                aria-expanded={showRecipientOptions}
+                onClick={() => setShowRecipientOptions(true)}
               >
-                <Square className="mr-2 size-4 fill-current" />
-                Stop campaign
+                <Plus className="size-4" />
+                Add new recipients
               </Button>
+
+              {formError ? (
+                <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
+
+              <div className="flex justify-between gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 rounded-lg px-5"
+                  onClick={() => {
+                    setFormError(null);
+                    setCurrentStep(0);
+                  }}
+                >
+                  Back
+                </Button>
+                <Button type="button" className="h-11 rounded-lg px-5" onClick={handleContinue}>
+                  Review campaign
+                </Button>
+              </div>
+            </section>
+            </>
             ) : null}
-            </div>
+
+            {currentStep === 2 ? (
+            <section className="space-y-5 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Send className="size-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight">Review and send</h3>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Check your campaign details before sending.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-border/70 p-4">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Message template</p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {selectedTemplate?.metaTemplateName ?? 'No template selected'}
+                    {selectedTemplate ? ` (${selectedTemplate.language})` : ''}
+                  </p>
+                </div>
+                <div className="border-t border-border/60 pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">Recipients</p>
+                  {recipientsMode === 'numbers' ? (
+                    <p className="mt-1 text-sm font-semibold">
+                      {activePhones.length} phone number{activePhones.length === 1 ? '' : 's'}
+                    </p>
+                  ) : (
+                    <div className="mt-1 space-y-1">
+                      {groupsQuery.data?.items
+                        .filter((group) => activeGroupIds.includes(group.id))
+                        .map((group) => (
+                          <p key={group.id} className="text-sm font-semibold">
+                            {group.name} <span className="font-normal text-muted-foreground">· {group.contactCount} contacts</span>
+                          </p>
+                        ))}
+                      {hasCsvRecipients && csvFile ? (
+                        <p className="text-sm font-semibold">
+                            {csvName || csvFile.name}
+                          <span className="font-normal text-muted-foreground"> · {csvPreview?.validCount ?? 0} contacts</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {formError ? (
+                <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-wrap justify-between gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 rounded-lg px-5"
+                  disabled={isSending}
+                  onClick={() => {
+                    setFormError(null);
+                    setCurrentStep(1);
+                  }}
+                >
+                  Back
+                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="h-11 rounded-lg px-5"
+                    disabled={isSending || !selectedTemplate || !hasCampaignRecipients}
+                    onClick={() => void handleSend()}
+                  >
+                    {isSending ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        Sending… {summary.total - summary.pending}/{summary.total}
+                      </>
+                    ) : (
+                      <>
+                        <Send className="size-4" />
+                        Send campaign
+                      </>
+                    )}
+                  </Button>
+                  {isSending ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-11 rounded-lg px-5"
+                      onClick={() => void handleStopCampaign()}
+                    >
+                      <Square className="size-4 fill-current" />
+                      Stop campaign
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+            ) : null}
           </div>
 
           <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
@@ -1005,6 +1198,286 @@ export function CampaignPage() {
           </div>
         </CardContent>
       </Card>
+      <Sheet
+        open={showRecipientOptions}
+        onOpenChange={setShowRecipientOptions}
+      >
+        <SheetContent
+          side="right"
+          className="box-border flex h-full w-full min-w-0 max-w-[100vw] flex-col gap-0 overflow-x-hidden overflow-y-auto p-0 sm:max-w-xl"
+        >
+          <SheetHeader className="border-b border-border/70 px-6 py-5 pr-14">
+            <SheetTitle>Add recipients</SheetTitle>
+            <SheetDescription>
+              Choose how to add contacts to this campaign.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-6 py-6">
+
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Recipient method">
+            <Button
+              type="button"
+              variant={recipientsMode === 'groups' ? 'default' : 'outline'}
+              aria-pressed={recipientsMode === 'groups'}
+              disabled={isSending}
+              onClick={() => setRecipientsMode('groups')}
+            >
+              Upload CSV
+            </Button>
+            <Button
+              type="button"
+              variant={recipientsMode === 'numbers' ? 'default' : 'outline'}
+              aria-pressed={recipientsMode === 'numbers'}
+              disabled={isSending}
+              onClick={() => setRecipientsMode('numbers')}
+            >
+              Phone numbers
+            </Button>
+          </div>
+
+          {recipientsMode === 'groups' ? (
+            <div className="space-y-4">
+              <details className="rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                <summary className="cursor-pointer font-medium text-foreground/80">
+                  CSV format
+                </summary>
+                <p className="pt-2">
+                  Include a required <code className="rounded bg-background px-1">phone</code> column with country codes.
+                  Optional columns: <code className="rounded bg-background px-1">name</code> and template variables.
+                </p>
+              </details>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border/70 bg-muted/15 p-4">
+                <Input
+                  ref={csvFileRef}
+                  id="campaign-csv"
+                  className="sr-only"
+                  type="file"
+                  accept=".csv,text/csv"
+                  aria-label="Upload a CSV recipient list"
+                  onChange={(event) => void handleCsvPreview(event.target.files?.[0] ?? null)}
+                  disabled={isSending || isSavingCsv}
+                />
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Upload className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {csvFile?.name ?? 'Choose a CSV file'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {csvPreview
+                        ? `${csvPreview.validCount} valid · ${csvPreview.invalidCount} invalid`
+                        : 'Upload contacts with a phone column'}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSending || isSavingCsv}
+                  onClick={() => csvFileRef.current?.click()}
+                >
+                  {csvFile ? 'Change file' : 'Browse'}
+                </Button>
+              </div>
+
+              {csvFile ? (
+                <div className="space-y-2">
+                  <Label htmlFor="campaign-group-name">Group name (optional)</Label>
+                  <Input
+                    id="campaign-group-name"
+                    value={csvName}
+                    onChange={(event) => setCsvName(event.target.value)}
+                    placeholder="Use the file name"
+                    disabled={isSending || isSavingCsv || !!csvSavedGroupId}
+                  />
+                </div>
+              ) : null}
+              {csvError ? (
+                <p role="alert" className="text-sm text-destructive">{csvError}</p>
+              ) : null}
+              {csvFile ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    Valid contacts in this file will be included in the campaign.
+                  </p>
+                  <Button
+                    type="button"
+                    variant={csvSavedGroupId ? 'secondary' : 'outline'}
+                    size="sm"
+                    disabled={
+                      isSending ||
+                      isSavingCsv ||
+                      !!csvSavedGroupId ||
+                      !csvPreview ||
+                      csvPreview.validCount === 0
+                    }
+                    onClick={() => void saveCampaignCsv()}
+                  >
+                    {isSavingCsv ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : csvSavedGroupId ? (
+                      <Check className="size-4" />
+                    ) : (
+                      <Upload className="size-4" />
+                    )}
+                    {csvSavedGroupId ? 'Group saved' : 'Save group'}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="campaign-recipients" className="text-sm font-medium">
+                  Phone numbers
+                </Label>
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-xs font-medium tabular-nums',
+                    overLimit
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  {parsed.phones.length} entered
+                  {parsed.invalid.length > 0 ? ` · ${parsed.invalid.length} invalid` : ''}
+                </span>
+              </div>
+              <Textarea
+                id="campaign-recipients"
+                className="min-h-[144px] resize-y rounded-lg bg-background font-mono text-sm leading-relaxed"
+                placeholder={'919876543210\n918765432109'}
+                value={recipientsRaw}
+                onChange={(event) => {
+                  setRecipientsRaw(event.target.value);
+                  setPhoneGroupError(null);
+                }}
+                disabled={isSending}
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter one number per line with its country code. Maximum {MAX_RECIPIENTS} numbers.
+              </p>
+              <div className="space-y-3 rounded-xl border border-border/70 bg-muted/15 p-4">
+                <div>
+                  <p className="text-sm font-semibold">Save these numbers as a group</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    The saved group will be added to this campaign and available next time.
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+                  <Input
+                    className="min-w-0 flex-1"
+                    value={phoneGroupName}
+                    onChange={(event) => {
+                      setPhoneGroupName(event.target.value);
+                      setPhoneGroupError(null);
+                    }}
+                    placeholder="Group name"
+                    aria-label="Phone number group name"
+                    disabled={isSavingPhoneGroup || isSending}
+                  />
+                  <Button
+                    type="button"
+                    className="w-full shrink-0 sm:w-auto"
+                    disabled={isSavingPhoneGroup || isSending}
+                    onClick={() => void savePhoneNumbersAsGroup()}
+                  >
+                    {isSavingPhoneGroup ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Users className="size-4" />
+                    )}
+                    Save as group
+                  </Button>
+                </div>
+                {phoneGroupError ? (
+                  <p role="alert" className="text-sm text-destructive">{phoneGroupError}</p>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          </div>
+          <div className="mt-auto flex w-full min-w-0 flex-col-reverse gap-2 border-t border-border/60 px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full min-w-0 sm:w-auto"
+              onClick={() => setShowRecipientOptions(false)}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              className="w-full min-w-0 sm:w-auto"
+              onClick={() => setShowRecipientOptions(false)}
+            >
+              Add to campaign
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Dialog
+        open={viewingGroupId !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewingGroupId(null);
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>
+              {groupDetailQuery.data?.name ?? 'Contact group numbers'}
+            </DialogTitle>
+            <DialogDescription>
+              View the phone numbers saved in this recipient group.
+            </DialogDescription>
+          </DialogHeader>
+          {groupDetailQuery.isLoading ? (
+            <Skeleton className="h-40 rounded-lg" />
+          ) : groupDetailQuery.isError ? (
+            <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive">
+              {getApiErrorMessage(groupDetailQuery.error, 'Could not load contact group numbers.')}
+            </p>
+          ) : !groupDetailQuery.data ? (
+            <p role="alert" className="text-sm text-muted-foreground">
+              Contact group details are unavailable. Close this window and try again.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {groupDetailQuery.data.contacts.length} contacts
+              </p>
+              {groupDetailQuery.data.contacts.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border/70 px-3 py-6 text-center text-sm text-muted-foreground">
+                  This group has no saved contacts.
+                </p>
+              ) : (
+                <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-border/70">
+                  <ul className="divide-y divide-border/60">
+                    {groupDetailQuery.data.contacts.map((contact) => (
+                      <li
+                        key={contact.id}
+                        className="flex items-center justify-between gap-4 px-3 py-2.5"
+                      >
+                        <span className="min-w-0 truncate text-sm font-medium">
+                          {contact.name || 'Contact'}
+                        </span>
+                        <span className="shrink-0 font-mono text-sm tabular-nums">
+                          {contact.phone}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </ListPageShell>
   );
 }

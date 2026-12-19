@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,7 +12,14 @@ import { TemplateCreateForm } from '@/features/templates/components/TemplateCrea
 import { TemplateFormPageHeader } from '@/features/templates/components/TemplateFormPageHeader';
 import { useCreateTemplate } from '@/features/templates/hooks/useCreateTemplate';
 import { toCreateTemplateRequest, type TemplateCreateFormValues } from '@/features/templates/schemas';
+import type { ApiErrorBody } from '@/types/api';
 import { canSyncTemplates } from '@/lib/permissions';
+
+function getSubmitErrorDetails(error: unknown): Record<string, unknown> | null {
+  if (!isAxiosError<ApiErrorBody>(error)) return null;
+  const details = error.response?.data?.details;
+  return details && typeof details === 'object' && !Array.isArray(details) ? details : null;
+}
 
 export function CreateTemplatePage() {
   const navigate = useNavigate();
@@ -25,11 +33,13 @@ export function CreateTemplatePage() {
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(
     locationState?.whatsAppAccountId,
   );
+  const [submitError, setSubmitError] = useState<unknown>(null);
 
   const wizardInitialValues = locationState?.initialValues;
 
   const canCreate = canSyncTemplates(user);
   const activeAccountId = selectedAccountId ?? defaultAccountId;
+  const submitErrorDetails = getSubmitErrorDetails(submitError);
 
   useEffect(() => {
     if (selectedAccountId && connectedAccounts.some((account) => account.id === selectedAccountId)) {
@@ -46,8 +56,13 @@ export function CreateTemplatePage() {
 
   const handleSubmit = async (values: TemplateCreateFormValues) => {
     if (!activeAccountId) return;
-    await createMutation.mutateAsync(toCreateTemplateRequest(values, activeAccountId));
-    navigate('/templates', { state: { whatsAppAccountId: activeAccountId } });
+    setSubmitError(null);
+    try {
+      await createMutation.mutateAsync(toCreateTemplateRequest(values, activeAccountId));
+      navigate('/templates', { state: { whatsAppAccountId: activeAccountId } });
+    } catch (error) {
+      setSubmitError(error);
+    }
   };
 
   return (
@@ -81,13 +96,25 @@ export function CreateTemplatePage() {
           </CardContent>
         </Card>
       ) : (
-        <TemplateCreateForm
-          whatsAppAccountId={activeAccountId}
-          onSubmit={handleSubmit}
-          isSubmitting={createMutation.isPending}
-          onCancel={() => navigate('/templates', { state: { whatsAppAccountId: activeAccountId } })}
-          initialValues={wizardInitialValues}
-        />
+        <>
+          {submitError ? (
+            <div className="space-y-2">
+              <InlineError error={submitError} />
+              {submitErrorDetails ? (
+                <pre className="max-h-48 overflow-auto rounded-lg border border-border/70 bg-muted/30 p-3 text-xs">
+                  {JSON.stringify(submitErrorDetails, null, 2)}
+                </pre>
+              ) : null}
+            </div>
+          ) : null}
+          <TemplateCreateForm
+            whatsAppAccountId={activeAccountId}
+            onSubmit={handleSubmit}
+            isSubmitting={createMutation.isPending}
+            onCancel={() => navigate('/templates', { state: { whatsAppAccountId: activeAccountId } })}
+            initialValues={wizardInitialValues}
+          />
+        </>
       )}
     </ListPageShell>
   );
