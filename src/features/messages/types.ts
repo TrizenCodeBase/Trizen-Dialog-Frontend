@@ -51,6 +51,7 @@ export type SendTemplateMessageRequest = {
   variables?: Record<string, string> | string[];
   idempotencyKey: string;
   phoneNumberId?: string;
+  campaignId?: string;
 };
 
 export type SendTemplateMessageResult = {

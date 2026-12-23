@@ -526,6 +526,7 @@ export function CampaignPage() {
             variables: Object.keys(recipientVariables).length > 0 ? recipientVariables : undefined,
             idempotencyKey: `campaign-${crypto.randomUUID()}`,
             phoneNumberId: senderPhoneId,
+            ...(campaignId ? { campaignId } : {}),
           });
           const sendStatus: CampaignRecipientResult['status'] = result.duplicate
             ? 'duplicate'

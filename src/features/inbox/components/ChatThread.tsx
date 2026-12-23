@@ -6,6 +6,7 @@ import { QueryErrorPanel } from '@/components/shared/QueryErrorPanel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConversationThread } from '@/features/inbox/hooks/useConversationThread';
 import { MessageStatusTicks } from '@/features/inbox/components/MessageStatusTicks';
+import { getResponseCategoryLabel } from '@/features/campaigns/responseCategory';
 import { cn } from '@/lib/utils';
 import type { ConversationThreadMessageDto } from '@/features/inbox/types';
 
@@ -129,9 +130,17 @@ function MessageBubble({
           />
         ) : null}
         <div className="px-3.5 py-2.5">
+        {!isOutbound && message.contactName ? (
+          <p className="mb-1 text-[11px] font-medium text-muted-foreground">{message.contactName}</p>
+        ) : null}
         <p className="whitespace-pre-wrap break-words font-chat text-[14.5px] leading-[1.45]">
           {messageBodyLabel(message)}
         </p>
+        {!isOutbound && message.responseCategory ? (
+          <span className="mt-2 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+            {getResponseCategoryLabel(message.responseCategory)}
+          </span>
+        ) : null}
         <div
           className={cn(
             'mt-1 flex items-center justify-end gap-1 text-[11px] font-medium',

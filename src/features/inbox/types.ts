@@ -25,6 +25,17 @@ export type ConversationThreadMessageDto = {
   type: string;
   status: string;
   bodyText: string | null;
+  contactName: string | null;
+  replyType: string | null;
+  replyPayload: string | null;
+  responseCategory:
+    | 'INTERESTED'
+    | 'NOT_INTERESTED'
+    | 'CONTACT_REQUESTED'
+    | 'PRICING_INQUIRY'
+    | 'GENERAL_REPLY'
+    | 'UNCLASSIFIED'
+    | null;
   metaTemplateName: string | null;
   components: unknown;
   buttons: ConversationThreadButtonDto[];

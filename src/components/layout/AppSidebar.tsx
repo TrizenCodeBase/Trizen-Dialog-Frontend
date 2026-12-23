@@ -54,6 +54,7 @@ const navSections: NavSection[] = [
     label: 'Workspace',
     items: [
       { title: 'Overview', url: '/overview', icon: BarChart3 },
+      // { title: 'Lead finder', url: '/lead-finder', icon: MapPinned },
     ],
   },
   {

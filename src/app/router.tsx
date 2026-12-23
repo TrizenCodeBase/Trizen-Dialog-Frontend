@@ -42,6 +42,11 @@ const SignUpPage = lazy(() =>
 const OverviewPage = lazy(() =>
   import('@/features/dashboard/pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
 );
+// const LeadFinderPage = lazy(() =>
+//   import('@/features/lead-finder/pages/LeadFinderPage').then((m) => ({
+//     default: m.LeadFinderPage,
+//   })),
+// );
 const MessagesPage = lazy(() =>
   import('@/features/messages/pages/MessagesPage').then((m) => ({ default: m.MessagesPage })),
 );
@@ -241,6 +246,7 @@ const routes = [
     element: <AuthenticatedLayout />,
     children: [
       { path: '/overview', element: withSuspense(<OverviewPage />) },
+      // { path: '/lead-finder', element: withSuspense(<LeadFinderPage />) },
       { path: '/templates', element: withSuspense(<TemplatesPage />) },
       {
         path: '/templates/new',
