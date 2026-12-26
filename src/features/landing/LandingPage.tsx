@@ -35,6 +35,9 @@ export function LandingPage() {
         name: 'Trizen Dialog',
         url: SITE_URL,
         logo: `${SITE_URL}/trizen-dialog-logo.webp`,
+        description: 'Trizen Dialog helps businesses manage WhatsApp messaging, templates, campaigns, customer conversations, APIs, and delivery tracking.',
+        address: { '@type': 'PostalAddress', addressCountry: 'IN' },
+        sameAs: ['https://trizenventures.com/'],
         contactPoint: {
           '@type': 'ContactPoint',
           telephone: '+91-8639648822',
@@ -50,9 +53,14 @@ export function LandingPage() {
         description: 'WhatsApp Business messaging workspace for templates, campaigns, customer conversations, APIs, and delivery tracking.',
         url: `${SITE_URL}/`,
         publisher: { '@id': `${SITE_URL}/#organization` },
+        featureList: ['Approved WhatsApp templates', 'Campaign management', 'Customer conversations', 'Delivery tracking', 'APIs and webhooks'],
+        screenshot: `${SITE_URL}/landing-bg.png`,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: `${SITE_URL}/pricing`, availability: 'https://schema.org/OnlineOnly' },
       },
       {
         '@type': 'FAQPage',
+        description: 'Answers about Trizen Dialog WhatsApp Business messaging, templates, campaigns, and delivery tracking.',
+        speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#hero-heading', '#solutions-heading', '#faq-heading'] },
         mainEntity: LANDING_FAQS.map((item) => ({
           '@type': 'Question',
           name: item.question,
@@ -76,7 +84,9 @@ export function LandingPage() {
       />
       <LandingNavbar />
 
-      <main>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg">Skip to main content</a>
+
+      <main id="main-content" tabIndex={-1}>
         {isPricing ? (
           <LandingPricingView />
         ) : (

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 export const SITE_URL = (
-  import.meta.env.VITE_SITE_URL || 'https://trizendialog.extrahand.in'
+  import.meta.env.VITE_SITE_URL || 'https://dialog.trizenventures.com'
 ).replace(/\/$/, '');
 
 type SeoProps = {
