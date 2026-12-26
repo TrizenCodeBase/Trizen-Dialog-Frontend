@@ -51,7 +51,7 @@ export function IntegrationsAndApisPage() {
       <LandingNavbar />
 
       <main>
-        <section id="integrations" tabIndex={-1} className="scroll-mt-24 border-b border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 py-14 sm:py-20">
+        <section id="integrations" className="scroll-mt-24 border-b border-slate-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 py-14 sm:py-20">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:px-8">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-700">
@@ -120,7 +120,6 @@ export function IntegrationsAndApisPage() {
 
         <section
           id="api-documentation"
-          tabIndex={-1}
           aria-labelledby="api-documentation-heading"
           className="scroll-mt-24 py-14 sm:py-20"
         >
@@ -144,7 +143,6 @@ export function IntegrationsAndApisPage() {
 
         <section
           id="api-keys"
-          tabIndex={-1}
           aria-labelledby="api-keys-heading"
           className="scroll-mt-24 border-y border-slate-200 bg-slate-50 py-14 sm:py-20"
         >
@@ -175,7 +173,6 @@ export function IntegrationsAndApisPage() {
 
         <section
           id="outbound-webhooks"
-          tabIndex={-1}
           aria-labelledby="webhooks-heading"
           className="scroll-mt-24 border-y border-slate-200 bg-slate-50 py-14 sm:py-20"
         >

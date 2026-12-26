@@ -92,7 +92,6 @@ export function WhatsAppSuiteCapabilities() {
           <section
             id={section.id}
             key={section.id}
-            tabIndex={-1}
             className={`scroll-mt-24 border-y border-slate-200 py-14 sm:py-16 ${
               index % 2 === 0 ? 'bg-slate-50' : 'bg-white'
             }`}

@@ -370,7 +370,7 @@ export function WhatsAppCrowdHero({
         <div className="wch-dome" />
       </div>
 
-      <main className="wch-copy">
+      <div className="wch-copy">
         <span className="wch-kicker"><i />WhatsApp messaging for business</span>
         <h1 id="hero-heading">
           <span className="wch-word">WhatsApp</span>{" "}
@@ -391,7 +391,7 @@ export function WhatsAppCrowdHero({
             Talk to Sales
           </a>
         </div>
-      </main>
+      </div>
 
       <div className="wch-crowd" aria-hidden="true" />
       <canvas className="wch-fx" aria-hidden="true" />

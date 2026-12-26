@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/context/AuthProvider';
+import { useEffect } from 'react';
 import {
   LandingDeveloperIntegrations,
   LandingFaq,
@@ -26,6 +27,22 @@ export function LandingPage() {
   const getStartedHref = isAuthenticated ? '/overview' : '/signup';
   const getStartedLabel = isAuthenticated ? 'Open workspace' : 'Get Started';
 
+  useEffect(() => {
+    const headings = document.querySelectorAll<HTMLElement>('main h1, main h2, main h3, main h4, main h5, main h6');
+    headings.forEach((heading, index) => {
+      if (!heading.id) heading.id = `section-heading-${index + 1}`;
+    });
+    document.querySelectorAll<HTMLImageElement>('main img').forEach((image) => {
+      if (!image.closest('[aria-hidden="true"]')) image.loading = 'lazy';
+      const setDimensions = () => {
+        if (image.naturalWidth && !image.getAttribute('width')) image.setAttribute('width', String(image.naturalWidth));
+        if (image.naturalHeight && !image.getAttribute('height')) image.setAttribute('height', String(image.naturalHeight));
+      };
+      if (image.complete) setDimensions();
+      else image.addEventListener('load', setDimensions, { once: true });
+    });
+  }, []);
+
   const structuredData = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -38,6 +55,8 @@ export function LandingPage() {
         description: 'Trizen Dialog helps businesses manage WhatsApp messaging, templates, campaigns, customer conversations, APIs, and delivery tracking.',
         address: { '@type': 'PostalAddress', addressCountry: 'IN' },
         sameAs: ['https://trizenventures.com/'],
+        author: { '@type': 'Organization', name: 'Trizen Ventures', url: 'https://trizenventures.com/' },
+        dateModified: '2026-12-26',
         contactPoint: {
           '@type': 'ContactPoint',
           telephone: '+91-8639648822',
@@ -64,7 +83,10 @@ export function LandingPage() {
         mainEntity: LANDING_FAQS.map((item) => ({
           '@type': 'Question',
           name: item.question,
+          text: item.question,
+          suggestedAnswer: { '@type': 'Answer', text: item.answer },
           acceptedAnswer: { '@type': 'Answer', text: item.answer },
+          dateCreated: '2026-12-26',
         })),
       },
     ],
@@ -86,7 +108,7 @@ export function LandingPage() {
 
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg">Skip to main content</a>
 
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content">
         {isPricing ? (
           <LandingPricingView />
         ) : (
