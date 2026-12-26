@@ -815,7 +815,7 @@ export function LandingFaq() {
         <div className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-3xl border border-[#dce5df] bg-[#efeae2] shadow-sm sm:mt-10">
           <div className="flex items-center gap-3 border-b border-[#e5e9e5] bg-white px-4 py-3.5 sm:px-6">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-              <img src="/favico.ico" alt="" aria-hidden="true" className="size-6 object-contain" />
+              <img src="/favico.ico" alt="" aria-hidden="true" width="24" height="24" loading="lazy" className="size-6 object-contain" />
             </span>
             <div>
               <p className="text-sm font-semibold text-slate-900">Trizen Dialog</p>
@@ -847,7 +847,7 @@ export function LandingFaq() {
                     />
                   </button>
                 </h3>
-                {isOpen ? (
+                {true ? (
                   <div
                     id={answerId}
                     role="region"
@@ -857,6 +857,9 @@ export function LandingFaq() {
                     <img
                       src="/favico.ico"
                       alt="Trizen Dialog"
+                      width="32"
+                      height="32"
+                      loading="lazy"
                       className="size-8 shrink-0 rounded-full bg-white object-contain p-1 shadow-sm"
                     />
                     <p className="rounded-2xl rounded-bl-sm border border-white/80 bg-white px-4 py-3 text-sm leading-relaxed text-slate-700 shadow-sm sm:px-5">

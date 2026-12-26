@@ -57,6 +57,8 @@ export function LandingPage() {
         sameAs: ['https://trizenventures.com/'],
         author: { '@type': 'Organization', name: 'Trizen Ventures', url: 'https://trizenventures.com/' },
         dateModified: '2026-12-26',
+        mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/` },
+        publisher: { '@type': 'Organization', name: 'Trizen Ventures', url: 'https://trizenventures.com/' },
         contactPoint: {
           '@type': 'ContactPoint',
           telephone: '+91-8639648822',
@@ -72,12 +74,14 @@ export function LandingPage() {
         description: 'WhatsApp Business messaging workspace for templates, campaigns, customer conversations, APIs, and delivery tracking.',
         url: `${SITE_URL}/`,
         publisher: { '@id': `${SITE_URL}/#organization` },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/` },
         featureList: ['Approved WhatsApp templates', 'Campaign management', 'Customer conversations', 'Delivery tracking', 'APIs and webhooks'],
         screenshot: `${SITE_URL}/landing-bg.png`,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: `${SITE_URL}/pricing`, availability: 'https://schema.org/OnlineOnly' },
       },
       {
         '@type': 'FAQPage',
+        mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/#faq` },
         description: 'Answers about Trizen Dialog WhatsApp Business messaging, templates, campaigns, and delivery tracking.',
         speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#hero-heading', '#solutions-heading', '#faq-heading'] },
         mainEntity: LANDING_FAQS.map((item) => ({

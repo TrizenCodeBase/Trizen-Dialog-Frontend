@@ -152,10 +152,13 @@ export function WhatsAppCrowdHero({
       const el = document.createElement("div");
       el.className = "wch-person";
       el.innerHTML =
-        '<div class="wch-person-inner"><div class="wch-person-head"><img alt="" draggable="false" decoding="async"><i class="wch-ok"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></div></div>';
+        '<div class="wch-person-inner"><div class="wch-person-head"><img alt="" loading="lazy" draggable="false" decoding="async"><i class="wch-ok"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></div></div>';
       crowd.appendChild(el);
       const personScale = width <= 640 ? 0.72 : width <= 900 ? 0.9 : 1;
       const personWidth = (122 + random() * 20) * personScale;
+      const personImage = el.querySelector("img") as HTMLImageElement;
+      personImage.width = Math.round(personWidth);
+      personImage.height = Math.round(personWidth * 1.35);
       const x = random() * 108 - 4;
       const person: Person = {
         el,
@@ -396,7 +399,7 @@ export function WhatsAppCrowdHero({
       <div className="wch-crowd" aria-hidden="true" />
       <canvas className="wch-fx" aria-hidden="true" />
       <div className="wch-beacon" aria-hidden="true">
-        <img src="/trizen-logo.png" alt="" />
+        <img src="/trizen-logo.png" alt="" width="40" height="40" loading="lazy" />
         <span className="wch-beacon-label">Dialog</span>
       </div>
       <div className="wch-compose" aria-hidden="true">
